@@ -3,17 +3,43 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dapur Doa Umi x Risoles Hyra</title>
+    <title>HYRASTORE | Kuliner Favorit</title>
     
-    <link rel="icon" type="image/png" href="https://iili.io/F4F7FRa.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/pwa/icon-192.png">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#fff8ee">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="assets/pwa/icon-192.png">
     <link rel="stylesheet" href="style.css">
+    <style>
+      #hyra-startup-splash{
+        position:fixed;inset:0;z-index:999999;
+        display:flex;align-items:center;justify-content:center;
+        background:#fff8ee;padding:24px;
+        opacity:1;visibility:visible;
+        transition:opacity .42s ease,visibility .42s ease;
+      }
+      #hyra-startup-splash img{
+        display:block;width:min(82vw,420px);height:auto;
+        max-height:62vh;object-fit:contain;
+        filter:drop-shadow(0 12px 22px rgba(35,25,12,.10));
+      }
+      #hyra-startup-splash.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+      @media(prefers-reduced-motion:reduce){#hyra-startup-splash{transition:none}}
+    </style>
+
 </head>
 <body>
+    <div id="hyra-startup-splash" aria-label="HYRASTORE sedang dibuka">
+      <img src="assets/pwa/splash-chef.png" alt="Maskot HYRASTORE">
+    </div>
     <div class="container">
         <div id="main-content">
             <div class="top-bar">
@@ -24,13 +50,21 @@
             
             <div id="notification-bar" class="notification-bar">
                 <div id="notification-slider" class="notification-slider"></div>
-                <div id="notif-counter" class="notif-counter"></div>
-                <div id="notif-controls" class="notif-controls">
-                    <button id="notif-prev" class="notif-nav">&lt;</button>
-                    <button id="notif-next" class="notif-nav">&gt;</button>
-                </div>
             </div>
             
+            <section class="customer-welcome" aria-label="Pencarian produk">
+                <div class="welcome-copy">
+                    <span class="welcome-kicker">FRESH • HOMEMADE • FAVORITE</span>
+                    <h1>Temukan favoritmu hari ini.</h1>
+                    <p>Jajanan lezat dari Dapur Doa Umi × Risoles Hyra, siap menemani harimu.</p>
+                </div>
+                <div class="customer-search">
+                    <span class="search-symbol">⌕</span>
+                    <input id="product-search" type="text" inputmode="search" placeholder="Cari produk favorit..." autocomplete="off" aria-label="Cari produk">
+                    <button id="clear-product-search" type="button" aria-label="Hapus pencarian">×</button>
+                </div>
+            </section>
+
             <div id="category-wrapper">
                 <section class="category-section">
                     <div class="category-icons" id="category-icons-container"></div>
@@ -38,6 +72,10 @@
             </div>
             
             <section class="products-section">
+                <div class="products-heading">
+                    <div><span class="section-eyebrow">PILIHAN UNTUKMU</span><h2>Menu Favorit</h2></div>
+                    <span id="product-count-label" class="product-count-label">Memuat produk...</span>
+                </div>
                 <div id="product-list"></div>
             </section>
         </div>
@@ -133,5 +171,27 @@
     </footer>
 
     <script src="script.js"></script>
+    <script>
+      (function(){
+        const splash = document.getElementById('hyra-startup-splash');
+        if (!splash) return;
+        let hidden = false;
+        const hideSplash = () => {
+          if (hidden) return;
+          hidden = true;
+          splash.classList.add('is-hidden');
+          window.setTimeout(() => splash.remove(), 500);
+        };
+        window.addEventListener('load', () => window.setTimeout(hideSplash, 650), {once:true});
+        window.setTimeout(hideSplash, 2600);
+      })();
+    </script>
+    <script>
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./service-worker.js').catch(err => console.warn('PWA service worker:', err));
+        });
+      }
+    </script>
 </body>
 </html>
