@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hyrastore-pwa-v2';
+const CACHE_NAME = 'hyrastore-pwa-v4-4-3-performance';
 const APP_SHELL = [
   './',
   './index.html',
@@ -7,7 +7,9 @@ const APP_SHELL = [
   './manifest.webmanifest',
   './assets/pwa/icon-192.png',
   './assets/pwa/icon-512.png',
-  './assets/pwa/splash-chef.png'
+  './assets/pwa/splash-chef.png',
+  './assets/backgrounds/hyra-day.png',
+  './assets/backgrounds/hyra-night.png'
 ];
 
 self.addEventListener('install', event => {

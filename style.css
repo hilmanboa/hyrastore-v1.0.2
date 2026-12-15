@@ -1572,3 +1572,923 @@ body.dark-mode #theme-toggle{color:#f4d27d!important}
   .top-bar-icon{width:44px!important;height:44px!important;min-width:44px!important}
   .top-bar-icon .top-action-svg{width:23px!important;height:23px!important}
 }
+
+
+/* HYRASTORE V4.2.3 — SMART CHECKOUT FEEDBACK & BUTTON STATES */
+.checkout-feedback{
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  margin:12px 0 4px;
+  padding:12px 14px;
+  border:1px solid var(--border-color);
+  border-radius:13px;
+  background:var(--glass-bg);
+  color:var(--text-color);
+  font-size:.84rem;
+  line-height:1.5;
+}
+.checkout-feedback[hidden]{display:none!important}
+.checkout-feedback.is-processing{
+  border-color:color-mix(in srgb,var(--primary-color) 38%,var(--border-color));
+  background:color-mix(in srgb,var(--primary-color) 8%,var(--card-bg));
+}
+.checkout-feedback.is-error{
+  border-color:rgba(210,72,72,.38);
+  background:rgba(210,72,72,.08);
+  color:var(--text-color);
+}
+.checkout-spinner{
+  display:inline-block;
+  width:15px;height:15px;
+  margin-right:7px;
+  vertical-align:-2px;
+  border:2px solid currentColor;
+  border-right-color:transparent;
+  border-radius:50%;
+  animation:hyraCheckoutSpin .75s linear infinite;
+}
+@keyframes hyraCheckoutSpin{to{transform:rotate(360deg)}}
+#cart-modal.checkout-is-busy .modal-content{cursor:progress}
+#cart-modal .modal-buttons button:disabled,
+#cart-items-list .qty-btn:disabled{
+  opacity:.58!important;
+  cursor:not-allowed!important;
+  transform:none!important;
+  box-shadow:none!important;
+}
+#toast[data-type="error"]{background:#7f1d1d;color:#fff}
+.dark-mode .checkout-feedback.is-processing{background:rgba(65,145,220,.13)}
+.dark-mode .checkout-feedback.is-error{background:rgba(220,75,75,.13)}
+@media(max-width:480px){
+  .checkout-feedback{font-size:.8rem;padding:11px 12px}
+}
+@media(prefers-reduced-motion:reduce){.checkout-spinner{animation:none}}
+
+/* HYRASTORE V4.2.4 — ADD TO CART FEEDBACK */
+.cart-add-feedback{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));z-index:3000;display:flex;align-items:center;gap:11px;max-width:min(88vw,360px);padding:12px 17px;border:1px solid var(--border-color);border-radius:16px;background:var(--card-bg);color:var(--text-color);box-shadow:0 12px 34px rgba(0,0,0,.18);opacity:0;pointer-events:none;transform:translate(-50%,14px) scale(.96);transition:opacity .22s ease,transform .28s cubic-bezier(.2,.8,.2,1)}
+.cart-add-feedback.show{opacity:1;transform:translate(-50%,0) scale(1)}
+.cart-add-feedback .cart-feedback-check{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border-radius:50%;background:#168653;color:#fff;font-weight:800;font-size:18px}
+.cart-add-feedback strong,.cart-add-feedback small{display:block}.cart-add-feedback strong{font-size:13px}.cart-add-feedback small{margin-top:2px;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-secondary);font-size:11px}
+.cart-badge.cart-badge-pop{animation:cartBadgePop .42s cubic-bezier(.2,.9,.25,1.35)}
+@keyframes cartBadgePop{0%{transform:scale(.65)}55%{transform:scale(1.28)}100%{transform:scale(1)}}
+.fly-to-cart-element{position:fixed!important;pointer-events:none!important;border:3px solid rgba(255,255,255,.9);box-shadow:0 4px 14px rgba(0,0,0,.2)!important}
+@media(prefers-reduced-motion:reduce){.cart-add-feedback,.cart-badge.cart-badge-pop{animation:none!important;transition:none!important}}
+
+/* HYRASTORE Premium Variant Picker */
+#product-modal .modal-content{overflow:hidden;}
+#modal-product-variants.variant-picker-wrap{margin:18px 0 8px;padding:0;}
+.variant-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;}
+.variant-heading label{font-size:1rem;font-weight:800;letter-spacing:.01em;margin:0;}
+.variant-hint{font-size:.75rem;color:var(--muted-color,#89939b);font-weight:500;}
+.variant-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.variant-option{position:relative;display:flex;align-items:center;gap:10px;min-height:54px;padding:11px 12px;border:1.5px solid var(--border-color,#e5e7eb);border-radius:15px;background:var(--card-bg,#fff);color:var(--text-color,#222);text-align:left;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;transition:border-color .18s ease,background .18s ease,transform .18s ease,box-shadow .18s ease;}
+.variant-option:active{transform:scale(.975);}
+.variant-option.is-selected{border-color:#2588e8;background:linear-gradient(135deg,rgba(37,136,232,.13),rgba(37,136,232,.055));box-shadow:0 0 0 2px rgba(37,136,232,.09);color:var(--text-color,#222);}
+.variant-option-check{display:grid;place-items:center;flex:0 0 23px;width:23px;height:23px;border:1.5px solid var(--border-color,#cbd5e1);border-radius:8px;color:transparent;font-size:.78rem;background:transparent;}
+.variant-option.is-selected .variant-option-check{background:#2588e8;border-color:#2588e8;color:#fff;}
+.variant-option-name{flex:1;line-height:1.25;}
+.variant-option-arrow{font-size:1.25rem;line-height:1;color:var(--muted-color,#9aa3ad);}
+.variant-option.is-selected .variant-option-arrow{color:#2588e8;}
+.variant-select-native{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;}
+#product-modal .modal-buttons{margin-top:20px;}
+#product-modal #add-to-cart-btn{box-shadow:0 7px 18px rgba(37,136,232,.2);}
+body.dark-mode .variant-option{background:#202b35;border-color:#354452;color:#edf4fa;}
+body.dark-mode .variant-option.is-selected{background:linear-gradient(135deg,rgba(48,151,255,.22),rgba(48,151,255,.09));border-color:#45a3ff;color:#fff;}
+body.dark-mode .variant-option.is-selected .variant-option-check{background:#3298f5;border-color:#3298f5;}
+@media(max-width:380px){.variant-options{grid-template-columns:1fr;gap:8px}.variant-option{min-height:49px;padding:10px 12px}}
+@media(prefers-reduced-motion:reduce){.variant-option{transition:none}}
+
+/* HYRASTORE V4.2.6 — Premium cart quantity & notes */
+#cart-items-list{display:flex;flex-direction:column;gap:15px}
+#cart-items-list .cart-item{display:flex;align-items:center;gap:12px;margin:0!important;padding:0 0 14px;border-bottom:1px solid color-mix(in srgb,var(--border-color) 72%,transparent)}
+#cart-items-list .cart-item:last-child{border-bottom:0;padding-bottom:2px}
+#cart-items-list .cart-item-image{width:64px!important;height:64px!important;flex:0 0 64px;border-radius:15px!important;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,.09)}
+#cart-items-list .cart-item-details{flex:1;min-width:0;margin:0!important;line-height:1.35}
+#cart-items-list .cart-item-details strong{display:inline;font-size:.94rem;font-weight:750;color:var(--text-color)}
+#cart-items-list .cart-item-variant{font-size:.82rem;color:var(--text-secondary)}
+#cart-items-list .cart-item-details small{display:block;margin-top:5px;font-size:.84rem;font-weight:600;color:var(--text-secondary)}
+#cart-items-list .cart-qty-control{display:flex;align-items:center;gap:7px;flex:0 0 auto;padding:5px;border:1px solid var(--border-color);border-radius:16px;background:var(--glass-bg)}
+#cart-items-list .qty-btn{display:grid;place-items:center;width:34px;height:34px;min-width:34px;padding:0;border:0!important;border-radius:11px!important;background:var(--card-bg)!important;color:var(--text-color)!important;font-size:20px;font-weight:700;box-shadow:0 2px 7px rgba(0,0,0,.07)!important;transition:transform .16s ease,background .16s ease,color .16s ease}
+#cart-items-list .qty-btn:active{transform:scale(.88);background:var(--primary-color)!important;color:#fff!important}
+#cart-items-list .qty-value{display:grid;place-items:center;min-width:22px;padding:0 2px;color:var(--text-color);font-size:.95rem;font-weight:800;font-variant-numeric:tabular-nums}
+.cart-note-field{margin:20px 0 8px;padding:14px;border:1px solid var(--border-color);border-radius:18px;background:var(--glass-bg)}
+.cart-note-heading{display:flex;align-items:center;gap:9px;margin-bottom:10px;color:var(--text-color);font-weight:750;font-size:.9rem}
+.cart-note-heading label{display:flex;align-items:center;gap:8px}
+.cart-note-heading label small{padding:3px 8px;border-radius:20px;background:var(--card-bg);color:var(--text-secondary);font-size:.68rem;font-weight:600}
+.cart-note-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:color-mix(in srgb,var(--primary-color) 13%,var(--card-bg));color:var(--primary-color);font-size:18px}
+#cart-modal #cart-notes{display:block;width:100%;min-height:76px;resize:vertical;padding:12px 13px;border:1px solid var(--border-color)!important;border-radius:13px!important;outline:none;background:var(--card-bg)!important;color:var(--text-color)!important;font:inherit;font-size:.86rem;line-height:1.5;box-shadow:none!important;transition:border-color .2s ease,box-shadow .2s ease}
+#cart-modal #cart-notes:focus{border-color:var(--primary-color)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--primary-color) 15%,transparent)!important}
+#cart-modal #cart-notes::placeholder{color:var(--text-secondary);opacity:.8}
+.cart-note-hint{display:block;margin:7px 2px 0;color:var(--text-secondary);font-size:.72rem}
+@media(max-width:480px){#cart-items-list .cart-item{gap:9px}#cart-items-list .cart-item-image{width:56px!important;height:56px!important;flex-basis:56px}#cart-items-list .cart-item-details strong{font-size:.86rem}#cart-items-list .cart-qty-control{gap:4px;padding:4px}#cart-items-list .qty-btn{width:30px;height:30px;min-width:30px;border-radius:10px!important}#cart-items-list .qty-value{min-width:18px;font-size:.88rem}.cart-note-field{padding:12px;margin-top:17px}}
+body.dark-mode #cart-items-list .cart-qty-control{background:rgba(255,255,255,.045)}
+body.dark-mode #cart-items-list .qty-btn{background:rgba(255,255,255,.09)!important;color:var(--text-color)!important;box-shadow:none!important}
+@media(prefers-reduced-motion:reduce){#cart-items-list .qty-btn,#cart-modal #cart-notes{transition:none}}
+
+/* HYRASTORE V4.2.7 — COMPACT SEARCH + CATEGORY BELOW */
+@media(max-width:600px){
+  /* Keep the existing store banner; make the search area compact beneath it. */
+  .customer-welcome{
+    display:block!important;
+    margin:8px 0 10px!important;
+    padding:0!important;
+    overflow:visible!important;
+    border:0!important;
+    border-radius:0!important;
+    background:transparent!important;
+    box-shadow:none!important;
+  }
+  .customer-welcome:before,.customer-welcome:after{display:none!important}
+  .customer-welcome .welcome-copy{display:none!important}
+  .customer-search{
+    display:flex!important;
+    width:100%!important;
+    min-height:49px!important;
+    margin:0!important;
+    padding:0 15px!important;
+    gap:10px!important;
+    border:1px solid var(--border-color)!important;
+    border-radius:999px!important;
+    background:var(--card-bg)!important;
+    box-shadow:0 3px 12px rgba(35,28,18,.07)!important;
+  }
+  .customer-search .search-symbol{
+    flex:0 0 auto!important;
+    font-size:25px!important;
+    line-height:1!important;
+    color:var(--text-secondary)!important;
+  }
+  .customer-search input{
+    min-width:0!important;
+    font-size:.88rem!important;
+    line-height:1.2!important;
+  }
+  .customer-search input::placeholder{opacity:.78!important}
+  .customer-search button{font-size:1.25rem!important;padding:5px!important}
+  #category-wrapper{margin:9px 0 14px!important}
+  #category-wrapper .category-section{
+    padding:9px 8px 8px!important;
+    border-radius:20px!important;
+    background:var(--card-bg)!important;
+    box-shadow:var(--shadow-sm)!important;
+  }
+  #category-wrapper .category-icons{gap:9px!important;padding:3px 2px 6px!important}
+  #category-wrapper .category-item{width:76px!important;flex:0 0 76px!important;gap:6px!important}
+  #category-wrapper .category-item .icon{
+    width:54px!important;height:54px!important;border-radius:17px!important;
+  }
+  #category-wrapper .category-item span{font-size:11px!important;line-height:1.25!important}
+  .products-section{margin-top:12px!important}
+  .products-heading{margin:17px 0 10px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .customer-search,.category-item .icon{transition:none!important}
+}
+
+/* HYRASTORE V4.2.8 — premium floating bottom dock + crisp inline icons */
+.bottom-nav{
+  position:fixed!important;left:14px!important;right:14px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;
+  width:auto!important;display:flex!important;align-items:stretch!important;justify-content:space-between!important;
+  gap:8px!important;padding:10px!important;border:1px solid rgba(255,255,255,.82)!important;
+  border-radius:32px!important;background:rgba(255,250,242,.94)!important;
+  box-shadow:0 12px 34px rgba(69,48,22,.13),inset 0 1px 0 rgba(255,255,255,.9)!important;
+  backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important;
+}
+.bottom-nav .nav-item{
+  flex:1!important;min-width:0!important;min-height:88px!important;padding:12px 8px!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  gap:7px!important;border:1px solid transparent!important;border-radius:26px!important;
+  background:transparent!important;color:#514b43!important;
+  transition:background .22s ease,border-color .22s ease,transform .22s ease, color .22s ease!important;
+  -webkit-tap-highlight-color:transparent;
+}
+.bottom-nav .nav-item .icon{width:34px!important;height:34px!important;display:flex!important;align-items:center!important;justify-content:center!important}
+.bottom-nav .nav-item .nav-svg{width:30px;height:30px;display:block;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+.bottom-nav .nav-item span{font-size:clamp(13px,3.8vw,17px)!important;line-height:1.15!important;font-weight:650!important;letter-spacing:-.25px!important;color:inherit!important}
+.bottom-nav .nav-item.active-nav,#home-btn.active-nav{
+  background:#fff0d9!important;border-color:rgba(225,151,49,.10)!important;color:#a85d17!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85)!important;
+}
+.bottom-nav .nav-item:active{transform:scale(.97)!important}
+.bottom-nav .cart-badge{top:5px!important;right:calc(50% - 29px)!important;width:19px!important;height:19px!important;font-size:10px!important;background:#e66b25!important;color:#fff!important;border:2px solid #fffaf2!important}
+body.dark-mode .bottom-nav{
+  background:rgba(13,29,48,.96)!important;border-color:rgba(170,198,225,.18)!important;
+  box-shadow:0 12px 34px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.05)!important;
+}
+body.dark-mode .bottom-nav .nav-item{color:#d5e0ed!important}
+body.dark-mode .bottom-nav .nav-item.active-nav,#home-btn.active-nav{background:rgba(214,155,75,.18)!important;border-color:rgba(239,190,116,.18)!important;color:#ffd18a!important}
+body.dark-mode .bottom-nav .cart-badge{border-color:#10243a!important}
+@media(max-width:600px){
+ .bottom-nav{left:10px!important;right:10px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;padding:8px!important;border-radius:27px!important}
+ .bottom-nav .nav-item{min-height:82px!important;padding:10px 5px!important;border-radius:22px!important;gap:6px!important}
+ .bottom-nav .nav-item .icon{width:31px!important;height:31px!important}
+ .bottom-nav .nav-item .nav-svg{width:27px;height:27px}
+}
+@media(prefers-reduced-motion:reduce){.bottom-nav .nav-item{transition:none!important}}
+
+
+/* HYRASTORE V4.2.9 — compact dock + high-contrast active state */
+.bottom-nav{
+  left:14px!important;right:14px!important;bottom:calc(7px + env(safe-area-inset-bottom))!important;
+  padding:7px!important;gap:6px!important;border-radius:23px!important;
+}
+.bottom-nav .nav-item{
+  min-height:64px!important;padding:7px 5px!important;border-radius:17px!important;gap:4px!important;
+}
+.bottom-nav .nav-item .icon{width:26px!important;height:26px!important}
+.bottom-nav .nav-item .nav-svg{width:23px!important;height:23px!important}
+.bottom-nav .nav-item span{font-size:13px!important;line-height:1.1!important;font-weight:650!important}
+.bottom-nav .nav-item.active-nav,#home-btn.active-nav{
+  background:#1769aa!important;border-color:#1769aa!important;color:#fff!important;
+  box-shadow:0 5px 14px rgba(23,105,170,.24),inset 0 1px 0 rgba(255,255,255,.18)!important;
+}
+.bottom-nav .nav-item.active-nav .nav-svg{stroke:#fff!important}
+body.dark-mode .bottom-nav .nav-item.active-nav,#home-btn.active-nav{
+  background:#247fc2!important;border-color:#247fc2!important;color:#fff!important;
+  box-shadow:0 5px 16px rgba(0,0,0,.28)!important;
+}
+@media(max-width:600px){
+ .bottom-nav{left:10px!important;right:10px!important;bottom:calc(6px + env(safe-area-inset-bottom))!important;padding:6px!important;border-radius:21px!important}
+ .bottom-nav .nav-item{min-height:60px!important;padding:6px 4px!important;border-radius:16px!important;gap:4px!important}
+ .bottom-nav .nav-item .icon{width:24px!important;height:24px!important}
+ .bottom-nav .nav-item .nav-svg{width:22px!important;height:22px!important}
+ .bottom-nav .nav-item span{font-size:12px!important}
+}
+
+/* HYRASTORE V4.3.0 — dark glass dock, neutral inactive/active states, always-on navigation */
+.bottom-nav{
+  z-index:2200!important;isolation:isolate!important;pointer-events:auto!important;
+  left:12px!important;right:12px!important;bottom:calc(7px + env(safe-area-inset-bottom))!important;
+  padding:6px!important;gap:5px!important;min-height:68px!important;
+  border:1px solid rgba(255,255,255,.30)!important;border-radius:999px!important;
+  background:linear-gradient(135deg,rgba(30,34,39,.22),rgba(8,11,15,.14))!important;
+  box-shadow:0 12px 34px rgba(0,0,0,.20),inset 0 1px 1px rgba(255,255,255,.34),inset 0 -2px 5px rgba(0,0,0,.20)!important;
+  backdrop-filter:blur(12px) saturate(145%)!important;-webkit-backdrop-filter:blur(12px) saturate(145%)!important;
+}
+.bottom-nav .nav-item,
+.bottom-nav .nav-item#home-btn,
+.bottom-nav .nav-item.active-nav,
+.bottom-nav .nav-item.active-nav#home-btn{
+  flex:1!important;min-width:0!important;min-height:54px!important;padding:6px 5px!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;gap:3px!important;
+  border:1px solid transparent!important;border-radius:999px!important;
+  background:transparent!important;color:#d9dde1!important;box-shadow:none!important;
+  transition:background .2s ease,color .2s ease,border-color .2s ease,transform .2s ease!important;
+}
+.bottom-nav .nav-item.active-nav{
+  background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.09))!important;
+  border-color:rgba(255,255,255,.16)!important;color:#fff!important;
+  box-shadow:inset 0 1px 12px rgba(255,255,255,.09),0 2px 10px rgba(0,0,0,.16)!important;
+}
+.bottom-nav .nav-item .icon{width:25px!important;height:25px!important;color:inherit!important}
+.bottom-nav .nav-item .nav-svg{width:23px!important;height:23px!important;stroke:currentColor!important;fill:none!important}
+.bottom-nav .nav-item span{font-size:12px!important;line-height:1.1!important;font-weight:650!important;color:inherit!important}
+.bottom-nav .nav-item:active{transform:scale(.96)!important}
+.bottom-nav .cart-badge{border-color:#17191b!important}
+/* The dim layer remains visible, while the dialog and dock both stay interactive. */
+.modal{z-index:1000!important;pointer-events:none!important}
+.modal .modal-content{pointer-events:auto!important;margin-bottom:82px!important;max-height:calc(90dvh - 70px)!important}
+body.dark-mode .bottom-nav{background:linear-gradient(135deg,rgba(20,25,31,.24),rgba(5,8,12,.15))!important;border-color:rgba(255,255,255,.27)!important}
+body.dark-mode .bottom-nav .nav-item{color:#d9e0e8!important}
+body.dark-mode .bottom-nav .nav-item.active-nav{background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.08))!important;color:#fff!important;border-color:rgba(255,255,255,.16)!important}
+@media(max-width:600px){
+ .bottom-nav{left:10px!important;right:10px!important;bottom:calc(6px + env(safe-area-inset-bottom))!important;min-height:64px!important;padding:5px!important;border-radius:999px!important}
+ .bottom-nav .nav-item{min-height:52px!important;padding:5px 3px!important;border-radius:999px!important}
+ .bottom-nav .nav-item .icon{width:23px!important;height:23px!important}
+ .bottom-nav .nav-item .nav-svg{width:22px!important;height:22px!important}
+ .bottom-nav .nav-item span{font-size:11px!important}
+}
+@media(prefers-reduced-motion:reduce){.bottom-nav .nav-item{transition:none!important}}
+
+/* HYRASTORE V4.3.2 — clearer background through the glass dock */
+.bottom-nav{background:linear-gradient(135deg,rgba(30,34,39,.22),rgba(8,11,15,.14))!important;backdrop-filter:blur(12px) saturate(145%)!important;-webkit-backdrop-filter:blur(12px) saturate(145%)!important}
+body.dark-mode .bottom-nav{background:linear-gradient(135deg,rgba(20,25,31,.24),rgba(5,8,12,.15))!important}
+
+/* HYRASTORE V4.3.3 — floating clear-glass category shelf, matching the bottom dock */
+#category-wrapper{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+#category-wrapper .category-section{
+  background:linear-gradient(135deg,rgba(30,34,39,.22),rgba(8,11,15,.14))!important;
+  border:1px solid rgba(255,255,255,.26)!important;
+  border-radius:24px!important;
+  box-shadow:0 8px 26px rgba(15,18,22,.10),inset 0 1px 0 rgba(255,255,255,.16)!important;
+  backdrop-filter:blur(12px) saturate(145%)!important;
+  -webkit-backdrop-filter:blur(12px) saturate(145%)!important;
+}
+#category-wrapper .category-item span{color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.28)!important}
+#category-wrapper .category-item .icon{
+  background:rgba(255,255,255,.72)!important;
+  border:1px solid rgba(255,255,255,.42)!important;
+  box-shadow:0 3px 10px rgba(0,0,0,.08)!important;
+}
+#category-wrapper .category-item.active .icon{
+  outline:2px solid rgba(255,255,255,.88)!important;
+  outline-offset:2px!important;
+  background:rgba(255,255,255,.90)!important;
+}
+#category-wrapper.is-sticky{
+  top:10px!important;
+  left:10px!important;
+  right:10px!important;
+  width:auto!important;
+  padding:0!important;
+  margin:0!important;
+  background:transparent!important;
+}
+#category-wrapper.is-sticky .category-section{
+  width:100%!important;
+  margin:0 auto!important;
+  padding:9px 10px 7px!important;
+  border:1px solid rgba(255,255,255,.26)!important;
+  border-radius:24px!important;
+  background:linear-gradient(135deg,rgba(30,34,39,.22),rgba(8,11,15,.14))!important;
+  box-shadow:0 8px 26px rgba(15,18,22,.10),inset 0 1px 0 rgba(255,255,255,.16)!important;
+  backdrop-filter:blur(12px) saturate(145%)!important;
+  -webkit-backdrop-filter:blur(12px) saturate(145%)!important;
+}
+#category-wrapper.is-sticky .category-item span{color:#fff!important}
+body.dark-mode #category-wrapper .category-section,
+body.dark-mode #category-wrapper.is-sticky .category-section{
+  background:linear-gradient(135deg,rgba(20,25,31,.24),rgba(5,8,12,.15))!important;
+  border-color:rgba(255,255,255,.27)!important;
+}
+@media(max-width:600px){
+  #category-wrapper{margin:9px 0 14px!important;padding:0!important}
+  #category-wrapper .category-section{border-radius:22px!important;padding:8px 8px 7px!important}
+  #category-wrapper.is-sticky{top:9px!important;left:9px!important;right:9px!important;padding:0!important}
+  #category-wrapper.is-sticky .category-section{border-radius:22px!important;padding:8px 8px 6px!important}
+}
+@media(prefers-reduced-motion:reduce){#category-wrapper .category-section{transition:none!important}}
+
+/* HYRASTORE V4.3.4 — precision glass category icons */
+#category-wrapper .category-section,
+#category-wrapper.is-sticky .category-section{
+  overflow:visible!important;
+  box-sizing:border-box!important;
+  padding:14px 12px!important;
+  min-height:112px!important;
+  display:flex!important;
+  align-items:center!important;
+}
+#category-wrapper .category-icons,
+#category-wrapper.is-sticky .category-icons{
+  display:flex!important;
+  align-items:center!important;
+  min-height:82px!important;
+  height:auto!important;
+  padding:8px 12px!important;
+  gap:18px!important;
+  overflow-x:auto!important;
+  overflow-y:visible!important;
+  box-sizing:border-box!important;
+}
+#category-wrapper .category-item,
+#category-wrapper.is-sticky .category-item{
+  flex:0 0 82px!important;
+  width:82px!important;
+  min-width:82px!important;
+  max-width:82px!important;
+  height:82px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:0!important;
+  margin:0!important;
+  gap:0!important;
+}
+#category-wrapper .category-item span,
+#category-wrapper.is-sticky .category-item span{
+  display:none!important;
+}
+#category-wrapper .category-item .icon,
+#category-wrapper.is-sticky .category-item .icon{
+  flex:0 0 76px!important;
+  width:76px!important;
+  height:76px!important;
+  min-width:76px!important;
+  min-height:76px!important;
+  max-width:76px!important;
+  max-height:76px!important;
+  box-sizing:border-box!important;
+  margin:0!important;
+  padding:10px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  border-radius:23px!important;
+  outline-offset:3px!important;
+  overflow:visible!important;
+}
+#category-wrapper .category-item .icon-img,
+#category-wrapper.is-sticky .category-item .icon-img{
+  display:block!important;
+  width:70%!important;
+  height:70%!important;
+  object-fit:contain!important;
+  margin:auto!important;
+}
+#category-wrapper .category-item .category-all-symbol{
+  width:34px!important;
+  height:34px!important;
+  display:block!important;
+  margin:auto!important;
+}
+@media(max-width:600px){
+  #category-wrapper .category-section,
+  #category-wrapper.is-sticky .category-section{
+    min-height:108px!important;
+    padding:12px 10px!important;
+    border-radius:24px!important;
+  }
+  #category-wrapper .category-icons,
+  #category-wrapper.is-sticky .category-icons{
+    min-height:80px!important;
+    padding:7px 10px!important;
+    gap:16px!important;
+  }
+  #category-wrapper .category-item,
+  #category-wrapper.is-sticky .category-item{
+    flex-basis:78px!important;
+    width:78px!important;
+    min-width:78px!important;
+    max-width:78px!important;
+    height:80px!important;
+  }
+  #category-wrapper .category-item .icon,
+  #category-wrapper.is-sticky .category-item .icon{
+    flex-basis:72px!important;
+    width:72px!important;
+    height:72px!important;
+    min-width:72px!important;
+    min-height:72px!important;
+    max-width:72px!important;
+    max-height:72px!important;
+    border-radius:22px!important;
+  }
+}
+
+
+/* HYRASTORE V4.3.5 — compact glass category sizing */
+#category-wrapper .category-section,
+#category-wrapper.is-sticky .category-section{
+  min-height:94px!important;
+  padding:10px 10px!important;
+}
+#category-wrapper .category-icons,
+#category-wrapper.is-sticky .category-icons{
+  min-height:70px!important;
+  height:70px!important;
+  padding:5px 8px!important;
+  gap:13px!important;
+}
+#category-wrapper .category-item,
+#category-wrapper.is-sticky .category-item{
+  flex:0 0 66px!important;
+  width:66px!important;min-width:66px!important;max-width:66px!important;
+  height:66px!important;
+}
+#category-wrapper .category-item .icon,
+#category-wrapper.is-sticky .category-item .icon{
+  flex:0 0 62px!important;
+  width:62px!important;height:62px!important;
+  min-width:62px!important;min-height:62px!important;
+  max-width:62px!important;max-height:62px!important;
+  border-radius:19px!important;
+  padding:8px!important;
+}
+#category-wrapper .category-item .category-all-symbol{width:29px!important;height:29px!important}
+@media(max-width:600px){
+  #category-wrapper .category-section,
+  #category-wrapper.is-sticky .category-section{min-height:90px!important;padding:9px 8px!important;border-radius:22px!important}
+  #category-wrapper .category-icons,
+  #category-wrapper.is-sticky .category-icons{min-height:66px!important;height:66px!important;padding:4px 7px!important;gap:11px!important}
+  #category-wrapper .category-item,
+  #category-wrapper.is-sticky .category-item{flex-basis:62px!important;width:62px!important;min-width:62px!important;max-width:62px!important;height:62px!important}
+  #category-wrapper .category-item .icon,
+  #category-wrapper.is-sticky .category-item .icon{flex-basis:58px!important;width:58px!important;height:58px!important;min-width:58px!important;min-height:58px!important;max-width:58px!important;max-height:58px!important;border-radius:18px!important}
+}
+
+/* HYRASTORE V4.3.6 — prevent active category ring clipping */
+#category-wrapper .category-section,
+#category-wrapper.is-sticky .category-section{
+  overflow:visible!important;
+  min-height:102px!important;
+  padding:11px 12px!important;
+  box-sizing:border-box!important;
+}
+#category-wrapper .category-icons,
+#category-wrapper.is-sticky .category-icons{
+  height:78px!important;
+  min-height:78px!important;
+  padding:9px 12px!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  scroll-padding-inline:12px!important;
+  box-sizing:border-box!important;
+  align-items:center!important;
+}
+#category-wrapper .category-item,
+#category-wrapper.is-sticky .category-item{
+  height:62px!important;
+  min-height:62px!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+#category-wrapper .category-item .icon,
+#category-wrapper.is-sticky .category-item .icon{
+  outline:0!important;
+  box-shadow:none!important;
+  flex-shrink:0!important;
+}
+#category-wrapper .category-item.active .icon,
+#category-wrapper.is-sticky .category-item.active .icon{
+  outline:0!important;
+  border-color:rgba(255,255,255,.98)!important;
+  box-shadow:0 0 0 3px rgba(255,255,255,.98),0 0 0 6px rgba(255,255,255,.62)!important;
+}
+@media(max-width:600px){
+  #category-wrapper .category-section,
+  #category-wrapper.is-sticky .category-section{min-height:100px!important;padding:10px 10px!important}
+  #category-wrapper .category-icons,
+  #category-wrapper.is-sticky .category-icons{height:76px!important;min-height:76px!important;padding:8px 10px!important;gap:11px!important}
+}
+
+
+/* HYRASTORE V4.3.7 — category artwork fills the icon tile */
+#category-wrapper .category-item .icon{
+  padding:0!important;
+  overflow:hidden!important;
+}
+#category-wrapper .category-item .icon-img,
+#category-wrapper.is-sticky .category-item .icon-img{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  object-fit:cover!important;
+  object-position:center!important;
+  margin:0!important;
+  border-radius:inherit!important;
+}
+/* Keep the built-in All icon centered and unchanged. */
+#category-wrapper .category-item .category-all-symbol{
+  flex:none!important;
+}
+
+/* HYRASTORE V4.3.8 — unified premium glass surfaces for products, admin and theme controls */
+:root{
+  --hyra-glass-light:rgba(255,255,255,.54);
+  --hyra-glass-light-strong:rgba(255,255,255,.68);
+  --hyra-glass-line:rgba(255,255,255,.58);
+  --hyra-glass-shadow:0 10px 28px rgba(95,68,35,.10),inset 0 1px 0 rgba(255,255,255,.62);
+}
+body:not(.dark-mode) .product-card{
+  background:linear-gradient(145deg,rgba(255,255,255,.68),rgba(255,250,243,.48))!important;
+  border:1px solid rgba(255,255,255,.68)!important;
+  box-shadow:0 8px 24px rgba(103,74,39,.09),inset 0 1px 0 rgba(255,255,255,.75)!important;
+  backdrop-filter:blur(13px) saturate(135%)!important;
+  -webkit-backdrop-filter:blur(13px) saturate(135%)!important;
+}
+.product-card{border-radius:22px!important;overflow:hidden!important;contain:layout paint!important}
+.product-card .product-image-wrap{overflow:hidden!important;background:rgba(255,255,255,.16)!important}
+.product-card img{width:100%!important;height:clamp(132px,36vw,178px)!important;aspect-ratio:auto!important;object-fit:cover!important}
+.product-card .info{padding:11px 12px 12px!important;background:transparent!important}
+.product-card .info h3{margin:0 0 5px!important;min-height:0!important;line-height:1.28!important;font-size:.91rem!important}
+.product-category-label{margin-bottom:4px!important}
+.price-container{margin-top:7px!important;gap:7px!important}
+.price-container small{margin-bottom:1px!important}
+.price-container p{margin:0!important;font-size:.94rem!important}
+.add-to-cart-icon-btn{width:36px!important;height:36px!important;flex-basis:36px!important;border-radius:13px!important;box-shadow:0 5px 14px rgba(220,132,31,.20)!important}
+body.dark-mode .product-card{
+  background:linear-gradient(145deg,rgba(27,39,54,.72),rgba(12,22,35,.52))!important;
+  border:1px solid rgba(190,215,244,.22)!important;
+  box-shadow:0 10px 28px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.12)!important;
+  backdrop-filter:blur(13px) saturate(135%)!important;
+  -webkit-backdrop-filter:blur(13px) saturate(135%)!important;
+}
+body.dark-mode .product-card .info{background:transparent!important}
+body.dark-mode .product-card .info h3{color:#f3f6fb!important}
+body.dark-mode .product-card .info p,body.dark-mode .product-card .info small,body.dark-mode .product-category-label{color:#c4d1e1!important}
+body.dark-mode .product-image-badge{background:rgba(14,25,39,.76)!important;color:#f7f9fc!important;border:1px solid rgba(255,255,255,.18)!important}
+
+/* Admin surfaces: preserve controls and content, restyle only their containers. */
+#admin-page{color:var(--text-color)!important}
+#admin-page .hyra-admin-heading,
+#admin-page .hyra-appearance-panel,
+#admin-page .hyra-bg-admin-card,
+#admin-page .admin-tab-content,
+#admin-page .admin-section,
+#admin-page .admin-card,
+#admin-page .stats-card,
+#admin-page .dashboard-card,
+#admin-page .form-section{
+  background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,250,243,.42))!important;
+  border:1px solid rgba(255,255,255,.62)!important;
+  border-radius:18px!important;
+  box-shadow:0 8px 24px rgba(95,68,35,.08),inset 0 1px 0 rgba(255,255,255,.58)!important;
+  backdrop-filter:blur(12px) saturate(130%)!important;
+  -webkit-backdrop-filter:blur(12px) saturate(130%)!important;
+}
+#admin-page .hyra-admin-heading{padding:14px 16px!important}
+#admin-page .hyra-appearance-panel,#admin-page .hyra-bg-admin-card{padding:14px!important}
+#admin-page #admin-tabs .admin-tab{background:rgba(255,255,255,.42)!important;border:1px solid rgba(255,255,255,.55)!important;color:var(--text-color)!important;backdrop-filter:blur(10px)!important;-webkit-backdrop-filter:blur(10px)!important}
+#admin-page #admin-tabs .admin-tab.active{background:rgba(30,43,56,.88)!important;border-color:rgba(255,255,255,.34)!important;color:#fff!important}
+#admin-page .admin-table{background:rgba(255,255,255,.24)!important;border-radius:12px!important;overflow:hidden}
+#admin-page .admin-table th{background:rgba(255,255,255,.42)!important}
+#admin-page input:not([type=checkbox]):not([type=radio]),#admin-page textarea,#admin-page select{
+  background:rgba(255,255,255,.58)!important;border:1px solid rgba(255,255,255,.72)!important;border-radius:12px!important;color:#292720!important;
+}
+body.dark-mode #admin-page .hyra-admin-heading,
+body.dark-mode #admin-page .hyra-appearance-panel,
+body.dark-mode #admin-page .hyra-bg-admin-card,
+body.dark-mode #admin-page .admin-tab-content,
+body.dark-mode #admin-page .admin-section,
+body.dark-mode #admin-page .admin-card,
+body.dark-mode #admin-page .stats-card,
+body.dark-mode #admin-page .dashboard-card,
+body.dark-mode #admin-page .form-section{
+  background:linear-gradient(145deg,rgba(28,43,61,.72),rgba(9,20,34,.58))!important;
+  border-color:rgba(193,218,246,.20)!important;
+  box-shadow:0 10px 26px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.10)!important;
+}
+body.dark-mode #admin-page #admin-tabs .admin-tab{background:rgba(17,31,48,.55)!important;border-color:rgba(190,215,244,.18)!important;color:#e5edf7!important}
+body.dark-mode #admin-page #admin-tabs .admin-tab.active{background:rgba(220,235,250,.20)!important;color:#fff!important;border-color:rgba(255,255,255,.30)!important}
+body.dark-mode #admin-page input:not([type=checkbox]):not([type=radio]),body.dark-mode #admin-page textarea,body.dark-mode #admin-page select{background:rgba(8,20,35,.58)!important;border-color:rgba(190,215,244,.22)!important;color:#f0f5fb!important}
+body.dark-mode #admin-page .admin-table,body.dark-mode #admin-page .admin-table th{background:rgba(9,21,36,.32)!important}
+
+/* Glass theme and admin shortcut buttons. */
+.top-bar-icon#admin-icon-container,.top-bar-icon#theme-toggle{
+  background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,.28))!important;
+  border:1px solid rgba(255,255,255,.70)!important;
+  border-radius:50%!important;
+  box-shadow:0 7px 20px rgba(75,57,36,.10),inset 0 1px 0 rgba(255,255,255,.72)!important;
+  backdrop-filter:blur(14px) saturate(145%)!important;
+  -webkit-backdrop-filter:blur(14px) saturate(145%)!important;
+  color:#344453!important;
+}
+.top-bar-icon#admin-icon-container .top-action-svg,.top-bar-icon#theme-toggle .top-action-svg{stroke:currentColor!important}
+body.dark-mode .top-bar-icon#admin-icon-container,body.dark-mode .top-bar-icon#theme-toggle{
+  background:linear-gradient(145deg,rgba(34,52,73,.66),rgba(9,22,39,.42))!important;
+  border-color:rgba(220,237,255,.28)!important;
+  box-shadow:0 7px 20px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.16)!important;
+  color:#e7f1fc!important;
+}
+@media(max-width:600px){
+  .product-card{border-radius:18px!important}
+  .product-card img{height:clamp(126px,34vw,158px)!important}
+  .product-card .info{padding:10px 10px 11px!important}
+  .product-card .info h3{font-size:.84rem!important}
+  .price-container p{font-size:.88rem!important}
+  .add-to-cart-icon-btn{width:34px!important;height:34px!important;flex-basis:34px!important}
+}
+@media(prefers-reduced-motion:reduce){.product-card,.product-card img,.top-bar-icon{transition:none!important}}
+
+/* HYRASTORE V4.3.9 — DARK SEARCH PILL RADIUS FIX
+   Keep the dark-mode search input transparent inside the rounded glass shell. */
+body.dark-mode .customer-welcome .customer-search{
+  border-radius:999px!important;
+  overflow:hidden!important;
+  clip-path:inset(0 round 999px);
+  background:rgba(7,27,62,.58)!important;
+  border:1px solid rgba(117,182,241,.34)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 22px rgba(0,7,28,.20)!important;
+}
+body.dark-mode .customer-welcome .customer-search input,
+body.dark-mode .customer-welcome .customer-search input[type="text"],
+body.dark-mode .customer-welcome .customer-search input[type="search"]{
+  min-width:0!important;
+  width:100%!important;
+  border:0!important;
+  outline:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:#f4f7ff!important;
+  -webkit-appearance:none!important;
+  appearance:none!important;
+}
+body.dark-mode .customer-welcome .customer-search button,
+body.dark-mode .customer-welcome .customer-search #clear-product-search{
+  flex:0 0 34px!important;
+  width:34px!important;
+  height:34px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:50%!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:#e8f1ff!important;
+}
+body.dark-mode .customer-welcome .customer-search input::placeholder{color:#aebfd8!important;opacity:.9!important}
+
+
+/* HYRASTORE V4.4.0 — HARD CLIP DARK SEARCH PILL
+   Remove inherited rectangular welcome/input surfaces; clip every child to the pill. */
+@media (max-width:600px){
+  body.dark-mode .customer-welcome{
+    background:transparent!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    outline:0!important;
+  }
+  body.dark-mode .customer-welcome .customer-search{
+    position:relative!important;
+    display:flex!important;
+    align-items:center!important;
+    min-width:0!important;
+    border:1px solid rgba(117,182,241,.34)!important;
+    border-radius:9999px!important;
+    overflow:hidden!important;
+    -webkit-clip-path:inset(0 round 9999px)!important;
+    clip-path:inset(0 round 9999px)!important;
+    isolation:isolate!important;
+    background:rgba(7,27,62,.58)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 22px rgba(0,7,28,.20)!important;
+    outline:0!important;
+  }
+  body.dark-mode .customer-welcome .customer-search::before,
+  body.dark-mode .customer-welcome .customer-search::after{
+    content:none!important;display:none!important;
+  }
+  body.dark-mode .customer-welcome .customer-search input,
+  body.dark-mode .customer-welcome .customer-search input[type="text"],
+  body.dark-mode .customer-welcome .customer-search input[type="search"]{
+    display:block!important;flex:1 1 0!important;min-width:0!important;width:1px!important;
+    height:auto!important;margin:0!important;padding:0!important;
+    border:0!important;border-radius:0!important;outline:0!important;
+    background:transparent!important;background-color:transparent!important;
+    box-shadow:none!important;color:#f4f7ff!important;
+    -webkit-appearance:none!important;appearance:none!important;
+  }
+  body.dark-mode .customer-welcome .customer-search input:focus,
+  body.dark-mode .customer-welcome .customer-search input:active{
+    border:0!important;outline:0!important;background:transparent!important;
+    box-shadow:none!important;
+  }
+  body.dark-mode .customer-welcome .customer-search button,
+  body.dark-mode .customer-welcome .customer-search #clear-product-search{
+    flex:0 0 34px!important;width:34px!important;height:34px!important;
+    margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;
+    outline:0!important;background:transparent!important;background-color:transparent!important;
+    box-shadow:none!important;color:#e8f1ff!important;
+  }
+  body.dark-mode .customer-welcome .customer-search input::placeholder{
+    color:#aebfd8!important;opacity:.9!important;
+  }
+}
+
+/* HYRASTORE V4.4.1 — consistent glass cart + information dialogs in both themes */
+#cart-modal .modal-content,
+#notification-modal .modal-content{
+  background:linear-gradient(145deg,rgba(255,255,255,.66),rgba(255,250,243,.48))!important;
+  color:var(--text-color)!important;
+  border:1px solid rgba(255,255,255,.76)!important;
+  border-radius:26px!important;
+  box-shadow:0 18px 48px rgba(73,55,34,.16),inset 0 1px 0 rgba(255,255,255,.78)!important;
+  backdrop-filter:blur(22px) saturate(145%)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(145%)!important;
+}
+#cart-modal .modal-content h3,
+#notification-modal .modal-content h3,
+#cart-modal .modal-content h4,
+#notification-modal #notification-content h3,
+#notification-modal #notification-content p{color:var(--text-color)!important}
+#cart-modal .modal-content hr,
+#notification-modal #notification-content hr{border:0!important;border-top:1px solid rgba(105,91,72,.24)!important;opacity:1!important}
+#cart-modal .cart-note-field{background:rgba(255,255,255,.30)!important;border-color:rgba(255,255,255,.72)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
+#cart-modal #cart-notes{background:rgba(255,255,255,.48)!important;border-color:rgba(255,255,255,.82)!important}
+#cart-modal .modal-buttons button,
+#notification-modal .modal-buttons button{border-radius:16px!important;min-height:48px!important}
+body.dark-mode #cart-modal .modal-content,
+body.dark-mode #notification-modal .modal-content{
+  background:linear-gradient(145deg,rgba(20,48,83,.76),rgba(7,25,51,.68))!important;
+  color:#edf4ff!important;
+  border-color:rgba(143,195,245,.30)!important;
+  box-shadow:0 18px 48px rgba(0,7,22,.40),inset 0 1px 0 rgba(225,241,255,.14)!important;
+  backdrop-filter:blur(22px) saturate(145%)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(145%)!important;
+}
+body.dark-mode #cart-modal .modal-content h3,
+body.dark-mode #notification-modal .modal-content h3,
+body.dark-mode #cart-modal .modal-content h4,
+body.dark-mode #notification-modal #notification-content h3,
+body.dark-mode #notification-modal #notification-content p,
+body.dark-mode #cart-modal .modal-content label{color:#edf4ff!important}
+body.dark-mode #cart-modal .modal-content hr,
+body.dark-mode #notification-modal #notification-content hr{border-top-color:rgba(190,218,248,.25)!important}
+body.dark-mode #cart-modal .cart-note-field{background:rgba(5,19,39,.34)!important;border-color:rgba(143,195,245,.24)!important}
+body.dark-mode #cart-modal #cart-notes{background:rgba(5,20,42,.38)!important;border-color:rgba(143,195,245,.28)!important;color:#edf4ff!important}
+body.dark-mode #cart-modal #cart-notes::placeholder{color:#aebfd8!important}
+body.dark-mode #cart-modal .cart-note-heading label small{background:rgba(142,190,238,.15)!important;color:#c7d9ee!important}
+body.dark-mode #cart-modal .cart-note-hint{color:#b9cce2!important}
+body.dark-mode #cart-modal .modal-buttons .btn-secondary,
+body.dark-mode #notification-modal .modal-buttons .btn-secondary{background:rgba(7,22,43,.40)!important;border-color:rgba(143,195,245,.28)!important;color:#edf4ff!important}
+body.dark-mode #cart-modal .modal-buttons .btn-primary{box-shadow:0 8px 22px rgba(226,145,44,.20)!important}
+@media(max-width:600px){
+  #cart-modal .modal-content,#notification-modal .modal-content{border-radius:24px!important;padding:20px!important}
+  #cart-modal .modal-buttons button,#notification-modal .modal-buttons button{min-height:46px!important}
+}
+
+/* HYRASTORE V4.4.2 — native glass admin sign-in, consistent in light/dark themes */
+.hyra-login-overlay{position:fixed;inset:0;z-index:100500;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(38,31,23,.30);backdrop-filter:blur(13px) saturate(125%);-webkit-backdrop-filter:blur(13px) saturate(125%);opacity:1;transition:opacity .16s ease}
+.hyra-login-overlay.is-closing{opacity:0;pointer-events:none}
+.hyra-login-glass{width:min(100%,430px);padding:27px 24px 22px;border-radius:28px;color:#292720;background:linear-gradient(145deg,rgba(255,255,255,.76),rgba(255,249,239,.55));border:1px solid rgba(255,255,255,.78);box-shadow:0 22px 65px rgba(54,39,20,.22),inset 0 1px 0 rgba(255,255,255,.88);backdrop-filter:blur(24px) saturate(155%);-webkit-backdrop-filter:blur(24px) saturate(155%);animation:hyraLoginIn .22s ease-out}
+.hyra-login-mark{width:54px;height:54px;display:grid;place-items:center;border-radius:18px;background:rgba(231,143,35,.14);border:1px solid rgba(231,143,35,.22);color:#d9821d;margin-bottom:17px}
+.hyra-login-mark svg,.hyra-password-toggle svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hyra-login-eyebrow{margin:0 0 6px!important;font-size:.68rem!important;font-weight:700!important;letter-spacing:.16em;color:#b57931!important}
+.hyra-login-glass h2{margin:0 0 7px!important;font-size:1.55rem!important;font-weight:700!important;color:inherit!important}
+.hyra-login-desc{margin:0 0 22px!important;font-size:.88rem!important;line-height:1.5;color:rgba(55,49,40,.70)!important}
+.hyra-login-form label{display:block;margin:0 0 8px;font-size:.82rem;font-weight:650;color:inherit}
+.hyra-password-field{height:54px;display:flex;align-items:center;gap:8px;padding:0 13px 0 15px;border-radius:16px;background:rgba(255,255,255,.53);border:1px solid rgba(255,255,255,.82);box-shadow:inset 0 1px 4px rgba(75,55,29,.05);transition:border-color .18s,box-shadow .18s}
+.hyra-password-field:focus-within{border-color:rgba(218,137,37,.75);box-shadow:0 0 0 3px rgba(218,137,37,.13)}
+.hyra-password-field input{flex:1;min-width:0;height:100%;padding:0!important;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;color:inherit!important;font:inherit!important;font-size:1rem!important}
+.hyra-password-field input::placeholder{color:rgba(80,75,67,.48)}
+.hyra-password-toggle{width:38px;height:38px;display:grid;place-items:center;border:0;border-radius:12px;background:rgba(255,255,255,.38);color:inherit}
+.hyra-password-toggle svg{width:21px;height:21px}
+.hyra-login-error{min-height:18px;margin:7px 0 4px!important;color:#c3483d!important;font-size:.76rem!important}
+.hyra-login-actions{display:flex;gap:10px;margin-top:12px}
+.hyra-login-actions button{min-height:48px;flex:1;border-radius:15px;font:inherit;font-weight:700;cursor:pointer;transition:transform .16s,filter .16s}
+.hyra-login-cancel{background:rgba(255,255,255,.42);border:1px solid rgba(160,135,100,.24);color:inherit}
+.hyra-login-submit{background:linear-gradient(135deg,#f0a43d,#df831d);border:1px solid rgba(255,255,255,.35);color:#fff;box-shadow:0 7px 18px rgba(208,126,27,.22)}
+.hyra-login-actions button:active{transform:scale(.98)}
+body.dark-mode .hyra-login-overlay{background:rgba(0,8,19,.48)}
+body.dark-mode .hyra-login-glass{color:#edf4ff;background:linear-gradient(145deg,rgba(24,48,76,.84),rgba(7,22,43,.76));border-color:rgba(188,218,250,.25);box-shadow:0 22px 65px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.14)}
+body.dark-mode .hyra-login-mark{background:rgba(65,157,225,.17);border-color:rgba(135,195,245,.22);color:#8bcaff}
+body.dark-mode .hyra-login-eyebrow{color:#8fc8f5!important}
+body.dark-mode .hyra-login-desc{color:rgba(229,239,251,.72)!important}
+body.dark-mode .hyra-password-field{background:rgba(3,16,34,.48);border-color:rgba(177,210,245,.22);box-shadow:inset 0 1px 5px rgba(0,0,0,.15)}
+body.dark-mode .hyra-password-field:focus-within{border-color:rgba(110,184,245,.72);box-shadow:0 0 0 3px rgba(73,153,220,.16)}
+body.dark-mode .hyra-password-field input::placeholder{color:rgba(220,232,247,.45)}
+body.dark-mode .hyra-password-toggle{background:rgba(255,255,255,.08);color:#dcecff}
+body.dark-mode .hyra-login-cancel{background:rgba(255,255,255,.07);border-color:rgba(210,230,255,.18);color:#e7f1fc}
+body.dark-mode .hyra-login-submit{background:linear-gradient(135deg,#4d9bd7,#2468a8);color:#fff;box-shadow:0 7px 20px rgba(20,92,155,.30)}
+@keyframes hyraLoginIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:420px){.hyra-login-glass{padding:23px 19px 19px;border-radius:24px}.hyra-login-mark{width:49px;height:49px}}
+@media(prefers-reduced-motion:reduce){.hyra-login-overlay,.hyra-login-glass{animation:none;transition:none}}
+
+
+/* ================= HYRASTORE V4.4.3 — DISPLAY-SYNCED MOTION + BEST SELLERS ================= */
+html{scroll-behavior:smooth!important;scroll-padding-top:14px}
+body{-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+/* Native CSS transitions/animations are composited on the display refresh cycle (60/90/120Hz as supported). */
+.product-card{
+  transition:transform .19s cubic-bezier(.2,.75,.25,1),box-shadow .19s ease,border-color .19s ease!important;
+  animation:hyraProductEnter .22s cubic-bezier(.2,.75,.25,1) both!important;
+  transform:translateZ(0);
+}
+@keyframes hyraProductEnter{from{opacity:.72;transform:translate3d(0,7px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@media(hover:hover) and (pointer:fine){
+  .product-card:hover{transform:translate3d(0,-2px,0)!important}
+  .category-item:hover .icon{transform:translate3d(0,-2px,0) scale(1.025)!important}
+}
+@media(hover:none){
+  .product-card:active{transform:scale(.988)!important}
+  .category-item:active .icon{transform:scale(.97)!important}
+}
+.product-card .add-to-cart-icon-btn,
+.bottom-nav .nav-item,
+.category-item .icon,
+.customer-search,
+.customer-search button,
+.top-bar-icon{
+  transition:transform .18s cubic-bezier(.2,.75,.25,1),background-color .18s ease,color .18s ease,box-shadow .18s ease,border-color .18s ease!important;
+}
+.add-to-cart-icon-btn:active,.bottom-nav .nav-item:active{transform:scale(.95)!important}
+.modal-content{animation:hyraPanelEnter .2s cubic-bezier(.2,.75,.25,1) both!important}
+@keyframes hyraPanelEnter{from{opacity:.6;transform:translate3d(0,8px,0) scale(.995)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+#notification-slider{will-change:transform}
+#product-list,#best-sellers-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,2vw,14px)}
+#best-sellers-section{margin-top:8px;margin-bottom:22px}
+#best-sellers-section[hidden]{display:none!important}
+#best-sellers-section .products-heading{margin-bottom:12px}
+#best-sellers-section .product-card{min-width:0}
+#best-sellers-list .product-card .product-image-badge{background:rgba(18,35,57,.78)!important;color:#fff!important;font-size:.62rem!important;letter-spacing:.25px!important}
+#best-sellers-list .best-seller-qty{position:absolute;right:8px;bottom:8px;z-index:2;padding:4px 7px;border-radius:999px;background:rgba(255,255,255,.88);color:#283447;font-size:.62rem;font-weight:800;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#best-sellers-list .product-image-wrap{position:relative;overflow:hidden}
+.best-seller-count{font-size:.72rem!important;font-weight:800!important;letter-spacing:.5px}
+.hyra-admin-loading{margin:18px 0;padding:18px 20px;border:1px solid var(--glass-border);border-radius:18px;background:var(--glass-bg);color:var(--text-color);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+@media(min-width:640px){#best-sellers-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:900px){#best-sellers-list{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:480px){#best-sellers-list{gap:10px}#best-sellers-list .product-card .info{padding:9px!important}}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto!important}
+  .product-card,.product-card .add-to-cart-icon-btn,.bottom-nav .nav-item,.category-item .icon,.customer-search,.customer-search button,.top-bar-icon,.modal-content{animation:none!important;transition:none!important}
+}
+
+/* Small interaction polish for category and admin controls without animating layout. */
+#category-icons-container{scroll-behavior:smooth;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+#admin-tabs{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+#admin-tabs .admin-tab,#admin-page button,#admin-form-modal button{
+  transition:transform .16s ease,background-color .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease!important;
+}
+#admin-tabs .admin-tab:active,#admin-page button:active,#admin-form-modal button:active{transform:scale(.985)}
+#admin-page input,#admin-page textarea,#admin-page select,#admin-form-modal input,#admin-form-modal textarea,#admin-form-modal select{
+  transition:border-color .16s ease,box-shadow .16s ease,background-color .16s ease!important;
+}
+@media(prefers-reduced-motion:reduce){#category-icons-container{scroll-behavior:auto!important}}

@@ -8,6 +8,8 @@
     <link rel="icon" type="image/png" sizes="192x192" href="assets/pwa/icon-192.png">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="dns-prefetch" href="https://script.google.com">
+    <link rel="preconnect" href="https://script.google.com" crossorigin>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     
@@ -70,6 +72,14 @@
                     <div class="category-icons" id="category-icons-container"></div>
                 </section>
             </div>
+
+            <section class="products-section best-sellers-section" id="best-sellers-section" hidden aria-label="Empat produk terlaris">
+                <div class="products-heading">
+                    <div><span class="section-eyebrow">PALING DISUKAI</span><h2>Best Seller</h2></div>
+                    <span class="product-count-label best-seller-count">TOP 4</span>
+                </div>
+                <div id="best-sellers-list"></div>
+            </section>
             
             <section class="products-section">
                 <div class="products-heading">
@@ -84,17 +94,17 @@
     </div>
     
     <nav class="bottom-nav">
-        <div class="nav-item" id="home-btn">
-            <div class="icon"></div>
+        <div class="nav-item active-nav" id="home-btn" role="button" tabindex="0" aria-label="Home">
+            <div class="icon" aria-hidden="true"></div>
             <span>Home</span>
         </div>
-        <div class="nav-item" id="cart-btn">
-            <div class="icon"></div>
+        <div class="nav-item" id="cart-btn" role="button" tabindex="0" aria-label="Keranjang">
+            <div class="icon" aria-hidden="true"></div>
             <div class="cart-badge" id="cart-badge">0</div>
             <span>Keranjang</span>
         </div>
-        <div class="nav-item" id="notif-btn">
-            <div class="icon"></div>
+        <div class="nav-item" id="notif-btn" role="button" tabindex="0" aria-label="Info">
+            <div class="icon" aria-hidden="true"></div>
             <span>Info</span>
         </div>
     </nav>
@@ -105,9 +115,13 @@
         <div class="modal-content">
             <img id="modal-product-image" class="modal-product-image" src="" alt="Gambar Produk">
             <h3 id="modal-product-name">Nama Produk</h3>
-            <div id="modal-product-variants" class="form-group">
-                <label for="variant-select">Pilih Variasi:</label>
-                <select id="variant-select"></select>
+            <div id="modal-product-variants" class="form-group variant-picker-wrap">
+                <div class="variant-heading">
+                    <label for="variant-select">Pilih Variasi</label>
+                    <span class="variant-hint">Pilih satu sesuai selera</span>
+                </div>
+                <div id="variant-options" class="variant-options" role="group" aria-label="Pilihan variasi"></div>
+                <select id="variant-select" class="variant-select-native" aria-hidden="true" tabindex="-1"></select>
             </div>
             <div class="modal-buttons">
                 <button class="btn-secondary" id="close-modal-btn">Tutup</button>
@@ -122,7 +136,8 @@
             <div id="cart-items-list"></div>
             <hr>
             <h4>Total: <span id="cart-total">Rp 0</span></h4>
-            <textarea id="cart-notes" class="form-group" placeholder="Tulis catatan..."></textarea>
+            <div class="cart-note-field"><div class="cart-note-heading"><span class="cart-note-icon" aria-hidden="true">✎</span><label for="cart-notes">Catatan pesanan <small>Opsional</small></label></div><textarea id="cart-notes" class="form-group" placeholder="Contoh: sambal dipisah, tidak pedas, atau permintaan lainnya..." maxlength="1000" rows="3"></textarea><small class="cart-note-hint">Tambahkan pesan khusus untuk pesananmu.</small></div>
+            <div id="checkout-feedback" class="checkout-feedback" role="status" aria-live="polite" hidden></div>
             <div class="modal-buttons">
                 <button class="btn-secondary" id="close-cart-btn">Tutup</button>
                 <button class="btn-primary" id="order-qris-btn">Bayar QRIS</button>
@@ -179,11 +194,14 @@
         const hideSplash = () => {
           if (hidden) return;
           hidden = true;
-          splash.classList.add('is-hidden');
-          window.setTimeout(() => splash.remove(), 500);
+          requestAnimationFrame(() => {
+            splash.classList.add('is-hidden');
+            window.setTimeout(() => splash.remove(), 460);
+          });
         };
-        window.addEventListener('load', () => window.setTimeout(hideSplash, 650), {once:true});
-        window.setTimeout(hideSplash, 2600);
+        document.addEventListener('hyra:ui-ready', hideSplash, {once:true});
+        window.addEventListener('load', hideSplash, {once:true});
+        window.setTimeout(hideSplash, 1300);
       })();
     </script>
     <script>

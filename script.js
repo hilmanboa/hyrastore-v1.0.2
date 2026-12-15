@@ -26,7 +26,14 @@ document.addEventListener('DOMContentLoaded', () => {
     let allProducts = [], allCategories = [], notifications = [], cart = [], currentProduct = null, allHistory = [];
     let activeCategory = '__all__';
     let productSearchQuery = '';
+    let historyLoaded = false;
+    let historyFetchPromise = null;
+    let searchRenderTimer = null;
+    const BESTSELLER_CACHE_KEY = 'hyrastore_best_sellers_v1';
+    let bestSellerRows = [];
     let lastOrderForProof = null; // Variabel untuk menyimpan pesanan terakhir
+    let checkoutBusy = false;
+    let checkoutToastTimer = null;
     try { cart = JSON.parse(localStorage.getItem('hyra_cart') || '[]'); } catch (_) { cart = []; }
     try { if (localStorage.getItem('hyra_theme') === 'dark') document.body.classList.add('dark-mode'); } catch (_) {}
     function persistCart() { try { localStorage.setItem('hyra_cart', JSON.stringify(cart)); } catch (_) {} }
@@ -36,68 +43,184 @@ document.addEventListener('DOMContentLoaded', () => {
     const storeHeader = document.getElementById('store-header');
     let notifTimeout;
 
+    const PRODUCT_CACHE_KEY = 'hyrastore_initial_data_v2';
+
+    function readProductCache() {
+        // Persistent cache survives browser/app restarts; sessionStorage is a fallback.
+        try {
+            const saved = localStorage.getItem(PRODUCT_CACHE_KEY);
+            if (saved) return JSON.parse(saved);
+        } catch (error) {
+            console.warn('Cache lokal tidak dapat dibaca:', error);
+        }
+        try {
+            const savedSession = sessionStorage.getItem('initialData');
+            if (savedSession) {
+                const parsed = JSON.parse(savedSession);
+                writeProductCache(parsed);
+                return parsed;
+            }
+        } catch (error) {
+            console.warn('Cache sesi tidak dapat dibaca:', error);
+        }
+        return null;
+    }
+
+    function writeProductCache(data) {
+        if (!data || typeof data !== 'object') return;
+        const serialized = JSON.stringify(data);
+        try { localStorage.setItem(PRODUCT_CACHE_KEY, serialized); }
+        catch (error) { console.warn('Cache permanen penuh/tidak tersedia:', error); }
+        try { sessionStorage.setItem('initialData', serialized); } catch (_) {}
+    }
+
+    function signalAppReady() {
+        // Release the splash as soon as cached content or the first skeleton is on screen.
+        document.dispatchEvent(new Event('hyra:ui-ready'));
+    }
+
+    function normalizeProductName(value) {
+        return String(value || '').trim().toLocaleLowerCase('id-ID').replace(/\s+/g, ' ');
+    }
+
+    function calculateBestSellerRows(history) {
+        const totals = new Map();
+        (Array.isArray(history) ? history : []).forEach(row => {
+            const name = String(row?.NamaProduk || '').trim();
+            const qty = Number(row?.Qty) || 0;
+            if (!name || qty <= 0) return;
+            totals.set(name, (totals.get(name) || 0) + qty);
+        });
+        return [...totals.entries()]
+            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'id-ID'))
+            .slice(0, 4);
+    }
+
+    function writeBestSellerCache(rows) {
+        try {
+            localStorage.setItem(BESTSELLER_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), items: rows }));
+        } catch (_) {}
+    }
+
+    function readBestSellerCache() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(BESTSELLER_CACHE_KEY) || 'null');
+            return Array.isArray(saved?.items) ? saved.items : [];
+        } catch (_) { return []; }
+    }
+
+    function renderBestSellers(rows = bestSellerRows) {
+        const section = document.getElementById('best-sellers-section');
+        const list = document.getElementById('best-sellers-list');
+        if (!section || !list) return;
+        const shouldShow = activeCategory === '__all__' && !productSearchQuery.trim();
+        if (!shouldShow) { section.hidden = true; return; }
+
+        const matched = (Array.isArray(rows) ? rows : []).map(([name, qty]) => {
+            const key = normalizeProductName(name);
+            const product = allProducts.find(item => normalizeProductName(item.Nama) === key);
+            return product ? { product, qty: Number(qty) || 0 } : null;
+        }).filter(Boolean).slice(0, 4);
+
+        if (!matched.length) { section.hidden = true; list.replaceChildren(); return; }
+        const fragment = document.createDocumentFragment();
+        matched.forEach(({ product, qty }, index) => {
+            const card = createProductCard(product, { badgeLabel: `BEST SELLER #${index + 1}`, salesQty: qty });
+            fragment.appendChild(card);
+        });
+        list.replaceChildren(fragment);
+        section.hidden = false;
+    }
+
+    function loadSalesHistory(force = false) {
+        if (historyFetchPromise) return historyFetchPromise;
+        if (!force && historyLoaded) return Promise.resolve(allHistory);
+        const pending = (async () => {
+            const response = await fetch(`${CONFIG.SCRIPT_URL}?action=getHistory&_=${Date.now()}`, { cache: 'no-store' });
+            if (!response.ok) throw new Error(`Server riwayat merespons ${response.status}`);
+            const data = await response.json();
+            if (!Array.isArray(data)) throw new Error('Format data riwayat tidak sesuai');
+            allHistory = data;
+            historyLoaded = true;
+            bestSellerRows = calculateBestSellerRows(data);
+            writeBestSellerCache(bestSellerRows);
+            renderBestSellers(bestSellerRows);
+            return data;
+        })();
+        historyFetchPromise = pending;
+        pending.then(
+            () => { if (historyFetchPromise === pending) historyFetchPromise = null; },
+            () => { if (historyFetchPromise === pending) historyFetchPromise = null; }
+        );
+        return pending;
+    }
+
+    function scheduleSalesHistoryPrefetch() {
+        // Sales history is fetched after the storefront is already interactive.
+        const cachedRows = readBestSellerCache();
+        if (cachedRows.length) {
+            bestSellerRows = cachedRows;
+            renderBestSellers(bestSellerRows);
+        }
+        const start = () => loadSalesHistory().catch(error => {
+            console.warn('Riwayat penjualan belum dapat diperbarui; memakai data best seller terakhir:', error);
+        });
+        if ('requestIdleCallback' in window) window.requestIdleCallback(start, { timeout: 1600 });
+        else window.setTimeout(start, 350);
+    }
+
+    function applyInitialData(data, preserveCategory = false) {
+        if (!data || typeof data !== 'object') return;
+        allProducts = Array.isArray(data.products) ? data.products : [];
+        allCategories = Array.isArray(data.categories) ? data.categories : [];
+        notifications = Array.isArray(data.notifications) ? data.notifications : [];
+
+        const previousCategory = preserveCategory ? activeCategory : '__all__';
+        renderDynamicCategories();
+        const categoryExists = previousCategory === '__all__' ||
+            allCategories.some(c => c['Nama Kategori'] === previousCategory);
+        activeCategory = categoryExists ? previousCategory : '__all__';
+        const selected = [...document.querySelectorAll('.category-item')]
+            .find(el => el.dataset.category === activeCategory);
+        if (selected) selected.classList.add('active');
+        renderProducts(activeCategory, productSearchQuery);
+        setupNotificationSlider();
+        setupStickyCategories();
+    }
+
     async function initializeApp() {
         renderStaticIcons();
         updateHeaderImage();
-        renderSkeletonLoader();
+        if (!allProducts.length) renderSkeletonLoader();
+        signalAppReady();
+
         try {
-            const response = await fetch(`${CONFIG.SCRIPT_URL}?action=getInitialData`);
+            const response = await fetch(`${CONFIG.SCRIPT_URL}?action=getInitialData`, { cache: 'no-store' });
             if (!response.ok) throw new Error(`Server error: ${response.status}`);
-            
             const initialData = await response.json();
-            allProducts = Array.isArray(initialData.products) ? initialData.products : [];
-            allCategories = Array.isArray(initialData.categories) ? initialData.categories : [];
-            notifications = Array.isArray(initialData.notifications) ? initialData.notifications : [];
-            
-            renderDynamicCategories();
-            
-            const firstCategoryEl = document.querySelector('.category-item');
-            if (firstCategoryEl) {
-                firstCategoryEl.click();
-            } else {
-                productList.innerHTML = '<p style="text-align:center; grid-column: 1 / -1;">Belum ada produk atau kategori yang ditambahkan.</p>';
-            }
-
-            setupNotificationSlider();
-            sessionStorage.setItem('initialData', JSON.stringify(initialData));
-            
-            setupStickyCategories(); 
-
+            applyInitialData(initialData);
+            writeProductCache(initialData);
+            scheduleSalesHistoryPrefetch();
         } catch (error) {
             console.error('Error initializing app:', error);
-            productList.innerHTML = `<p style="text-align:center; grid-column: 1 / -1;">Gagal memuat data. Periksa koneksi dan coba lagi.</p>`;
+            if (!allProducts.length) {
+                productList.innerHTML = `<p style="text-align:center; grid-column:1/-1;">Gagal memuat data. Periksa koneksi dan coba lagi.</p>`;
+            }
         }
     }
-    
+
     function initializeFromCache() {
-        const cachedData = sessionStorage.getItem('initialData');
-        if (cachedData) {
-            try {
-                const initialData = JSON.parse(cachedData);
-                allProducts = Array.isArray(initialData.products) ? initialData.products : [];
-                allCategories = Array.isArray(initialData.categories) ? initialData.categories : [];
-                notifications = Array.isArray(initialData.notifications) ? initialData.notifications : [];
-                
-                renderStaticIcons();
-                updateHeaderImage();
-                renderDynamicCategories();
-                
-                const firstCategoryEl = document.querySelector('.category-item');
-                if (firstCategoryEl) {
-                    firstCategoryEl.click();
-                } else {
-                     productList.innerHTML = '<p style="text-align:center; grid-column: 1 / -1;">Belum ada produk atau kategori.</p>';
-                }
-
-                setupNotificationSlider();
-                initializeAppWithoutLoader();
-                
-                setupStickyCategories();
-
-            } catch (error) {
-                sessionStorage.removeItem('initialData');
-                initializeApp();
-            }
+        renderStaticIcons();
+        updateHeaderImage();
+        const cachedData = readProductCache();
+        if (cachedData && Array.isArray(cachedData.products)) {
+            // Render immediately from the last successful visit, without waiting for Sheets.
+            applyInitialData(cachedData);
+            bestSellerRows = readBestSellerCache();
+            renderBestSellers(bestSellerRows);
+            signalAppReady();
+            scheduleSalesHistoryPrefetch();
+            initializeAppWithoutLoader();
         } else {
             initializeApp();
         }
@@ -108,20 +231,26 @@ document.addEventListener('DOMContentLoaded', () => {
             const response = await fetch(`${CONFIG.SCRIPT_URL}?action=getInitialData`);
             if (!response.ok) return;
             const freshData = await response.json();
-            if (JSON.stringify(freshData) !== sessionStorage.getItem('initialData')) {
-                sessionStorage.setItem('initialData', JSON.stringify(freshData));
-                allProducts = Array.isArray(freshData.products) ? freshData.products : allProducts;
-                allCategories = Array.isArray(freshData.categories) ? freshData.categories : allCategories;
-                notifications = Array.isArray(freshData.notifications) ? freshData.notifications : notifications;
-                renderDynamicCategories(); setupNotificationSlider();
-                const activeCategory = document.querySelector('.category-item.active')?.dataset.category || allCategories[0]?.['Nama Kategori'];
-                if (activeCategory) renderProducts(activeCategory);
+            const freshSerialized = JSON.stringify(freshData);
+            let cachedSerialized = '';
+            try { cachedSerialized = localStorage.getItem(PRODUCT_CACHE_KEY) || ''; } catch (_) {}
+            if (!cachedSerialized) {
+                try { cachedSerialized = sessionStorage.getItem('initialData') || ''; } catch (_) {}
+            }
+
+            if (freshSerialized !== cachedSerialized) {
+                writeProductCache(freshData);
+                applyInitialData(freshData, true);
+            } else {
+                // Refresh cache timestamp/content even when the visible data is unchanged.
+                writeProductCache(freshData);
             }
         } catch (error) {
-            console.error('Gagal memperbarui data di belakang layar:', error);
+            // Offline/slow network: keep showing the last cached catalog.
+            console.warn('Pembaruan latar belakang gagal; memakai cache terakhir:', error);
         }
     }
-    
+
     function setupStickyCategories() {
         const wrapper = document.getElementById('category-wrapper');
         if (!wrapper || wrapper.dataset.stickyReady === '1') return;
@@ -214,17 +343,51 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
         function renderStaticIcons() {
-        const createImg = (url, alt) => `<img src="${url}" alt="${alt}" class="icon-img">`;
+        const navIcons = {
+            home: `<svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7"/><path d="M5.5 9v11h13V9M9.5 20v-6h5v6"/></svg>`,
+            cart: `<svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L21 8H6"/><circle cx="9.5" cy="20" r="1.2"/><circle cx="18" cy="20" r="1.2"/></svg>`,
+            info: `<svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/><path d="M12 3V2"/></svg>`
+        };
         const adminSvg = `<svg class="top-action-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.5 2.6-1.4-.5a7.8 7.8 0 0 1-1.5.9l-.2 1.5h-3l-.3-1.5a7.8 7.8 0 0 1-1.5-.9l-1.4.5-1.5-2.6 1.1-.9a7 7 0 0 1 0-1.8l-1.1-.9 1.5-2.6 1.4.5a7.8 7.8 0 0 1 1.5-.9l.3-1.5h3l.2 1.5a7.8 7.8 0 0 1 1.5.9l1.4-.5 1.5 2.6-1.1.9a7 7 0 0 1 0 1.8Z"/></svg>`;
         const sunSvg = `<svg class="top-action-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>`;
         const moonSvg = `<svg class="top-action-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.7 8.7 0 1 0 20.2 15.1Z"/><path d="m16.8 3 .5 1.4 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5.5-1.4Z"/></svg>`;
         document.getElementById('admin-icon-container').innerHTML = adminSvg;
-        document.getElementById('theme-toggle').innerHTML = document.body.classList.contains('dark-mode') ? sunSvg : moonSvg; document.getElementById('home-btn').querySelector('.icon').innerHTML = createImg(CONFIG.ICONS.home, 'Home'); document.getElementById('cart-btn').querySelector('.icon').innerHTML = createImg(CONFIG.ICONS.cart, 'Cart'); document.getElementById('notif-btn').querySelector('.icon').innerHTML = createImg(CONFIG.ICONS.notifications, 'Notifications'); }
+        document.getElementById('theme-toggle').innerHTML = document.body.classList.contains('dark-mode') ? sunSvg : moonSvg; document.getElementById('home-btn').querySelector('.icon').innerHTML = navIcons.home; document.getElementById('cart-btn').querySelector('.icon').innerHTML = navIcons.cart; document.getElementById('notif-btn').querySelector('.icon').innerHTML = navIcons.info; }
     function renderSkeletonLoader() { productList.innerHTML = ''; for (let i = 0; i < 6; i++) { const skeletonCard = document.createElement('div'); skeletonCard.className = 'skeleton-card'; skeletonCard.innerHTML = `<div class="skeleton-img"></div><div class="skeleton-text"></div><div class="skeleton-text" style="width: 60%;"></div>`; productList.appendChild(skeletonCard); } }
+    function createProductCard(product, options = {}) {
+        const card = document.createElement('div');
+        card.className = 'product-card';
+        const productId = `${product.Nama}-${product.Kategori}`.replace(/\s+/g, '-');
+        card.dataset.productId = productId;
+        const safeName = String(product.Nama || 'Produk').replace(/[&<>\"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));
+        const safeCategory = String(product.Kategori || '').replace(/[&<>\"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));
+        const price = Number(product.Harga) || 0;
+        const badgeLabel = options.badgeLabel || 'Favorit';
+        const safeBadge = String(badgeLabel).replace(/[&<>\"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));
+        const salesMeta = options.salesQty ? `<span class="best-seller-qty">${Number(options.salesQty).toLocaleString('id-ID')} terjual</span>` : '';
+        card.innerHTML = `<div class="product-image-wrap"><img src="${product.Gambar || ''}" alt="${safeName}" loading="lazy" decoding="async" onerror="this.src='https://placehold.co/600x450/f3f1ed/777?text=HYRASTORE'"><span class="product-image-badge">${safeBadge}</span>${salesMeta}</div><div class="info"><span class="product-category-label">${safeCategory}</span><h3>${safeName}</h3><div class="price-container"><div><small>Harga</small><p>Rp ${price.toLocaleString('id-ID')}</p></div><button class="add-to-cart-icon-btn" data-product-id="${productId}" aria-label="Tambah ${safeName} ke keranjang">+</button></div></div>`;
+        const addButton = card.querySelector('.add-to-cart-icon-btn');
+        const addOrOpen = (event, fromButton = false) => {
+            if (event) { event.preventDefault(); if (fromButton) event.stopPropagation(); }
+            const hasVariations = product.Variasi && String(product.Variasi).split(',').some(v => v.trim() !== '');
+            if (hasVariations) openProductModal(product);
+            else {
+                addProductToCart(product);
+                triggerFlyToCartAnimation(card.querySelector('.product-image-wrap img'));
+                showCartFeedback(product.Nama);
+            }
+        };
+        addButton.addEventListener('click', event => addOrOpen(event, true));
+        card.addEventListener('click', event => {
+            if (event.target.closest('.add-to-cart-icon-btn')) return;
+            addOrOpen(event, false);
+        });
+        return card;
+    }
+
     function renderProducts(category = activeCategory, searchTerm = productSearchQuery) {
         activeCategory = category || '__all__';
         productSearchQuery = String(searchTerm || '');
-        productList.innerHTML = '';
         const query = productSearchQuery.trim().toLocaleLowerCase('id-ID');
         const filtered = allProducts.filter(p => {
             const inCategory = activeCategory === '__all__' || p.Kategori === activeCategory;
@@ -233,69 +396,269 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         const countLabel = document.getElementById('product-count-label');
         if (countLabel) countLabel.textContent = `${filtered.length} produk`;
+        renderBestSellers(bestSellerRows);
         if (filtered.length === 0) {
             productList.innerHTML = `<div class="empty-products"><span>⌕</span><strong>${query ? 'Produk tidak ditemukan' : 'Belum ada produk'}</strong><p>${query ? 'Coba kata kunci lain atau pilih kategori berbeda.' : 'Produk untuk kategori ini belum tersedia.'}</p></div>`;
             return;
         }
-        filtered.forEach(product => {
-            const card = document.createElement('div');
-            card.className = 'product-card';
-            const productId = `${product.Nama}-${product.Kategori}`.replace(/\\s+/g, '-');
-            card.dataset.productId = productId;
-            const safeName = String(product.Nama || 'Produk').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-            const safeCategory = String(product.Kategori || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-            const price = Number(product.Harga) || 0;
-            card.innerHTML = `<div class="product-image-wrap"><img src="${product.Gambar || ''}" alt="${safeName}" loading="lazy" onerror="this.src='https://placehold.co/600x450/f3f1ed/777?text=HYRASTORE'"><span class="product-image-badge">Favorit</span></div><div class="info"><span class="product-category-label">${safeCategory}</span><h3>${safeName}</h3><div class="price-container"><div><small>Harga</small><p>Rp ${price.toLocaleString('id-ID')}</p></div><button class="add-to-cart-icon-btn" data-product-id="${productId}" aria-label="Tambah ${safeName} ke keranjang">+</button></div></div>`;
-            card.addEventListener('click', (e) => {
-                if (e.target.matches('.add-to-cart-icon-btn')) return;
-                const hasVariations = product.Variasi && String(product.Variasi).split(',').filter(v => v.trim() !== '').length > 0;
-                if (hasVariations) { openProductModal(product); }
-                else { addProductToCart(product); triggerFlyToCartAnimation(card.querySelector('img')); }
-            });
-            productList.appendChild(card);
-        });
+        const fragment = document.createDocumentFragment();
+        filtered.forEach(product => fragment.appendChild(createProductCard(product)));
+        productList.replaceChildren(fragment);
     }
         function updateHeaderImage() { if (CONFIG.HEADER_IMAGE_URL) { storeHeader.style.backgroundImage = `url('${CONFIG.HEADER_IMAGE_URL}')`; } }
-    function openProductModal(product) { if (!product) return; currentProduct = product; document.getElementById('modal-product-image').src = product.Gambar; document.getElementById('modal-product-name').textContent = product.Nama; const v = document.getElementById('variant-select'); const vs = product.Variasi ? String(product.Variasi).split(',') : []; const vg = document.getElementById('modal-product-variants'); if (vs.length > 0 && vs[0].trim() !== '') { vg.style.display = 'block'; v.innerHTML = vs.map(vr => `<option value="${vr.trim()}">${vr.trim()}</option>`).join(''); } else { vg.style.display = 'none'; } document.getElementById('product-modal').style.display = 'flex'; }
-    function handleAddToCart() { if (!currentProduct) return; const v = document.getElementById('variant-select'); const sv = v.parentElement.style.display !== 'none' ? v.value : ''; const exist = cart.find(i => i.nama === currentProduct.Nama && i.variasi === sv); if (exist) { exist.qty++; } else { cart.push({ nama: currentProduct.Nama, harga: Number(currentProduct.Harga), gambar: currentProduct.Gambar, kategori: currentProduct.Kategori, variasi: sv, qty: 1 }); } document.getElementById('product-modal').style.display = 'none'; updateCartUI(); }
+    function openProductModal(product) {
+        if (!product) return;
+        currentProduct = product;
+        document.getElementById('modal-product-image').src = product.Gambar;
+        document.getElementById('modal-product-name').textContent = product.Nama;
+        const select = document.getElementById('variant-select');
+        const options = document.getElementById('variant-options');
+        const wrapper = document.getElementById('modal-product-variants');
+        const variants = product.Variasi ? String(product.Variasi).split(',').map(v => v.trim()).filter(Boolean) : [];
+        if (variants.length) {
+            wrapper.style.display = 'block';
+            select.innerHTML = variants.map(v => `<option value="${v.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">${v}</option>`).join('');
+            options.innerHTML = variants.map((v, i) => `<button type="button" class="variant-option${i === 0 ? ' is-selected' : ''}" data-variant-index="${i}" aria-pressed="${i === 0 ? 'true' : 'false'}"><span class="variant-option-check">✓</span><span class="variant-option-name">${v}</span><span class="variant-option-arrow">›</span></button>`).join('');
+            options.querySelectorAll('.variant-option').forEach(button => button.addEventListener('click', () => {
+                const index = Number(button.dataset.variantIndex);
+                select.selectedIndex = index;
+                options.querySelectorAll('.variant-option').forEach(item => {
+                    const active = item === button;
+                    item.classList.toggle('is-selected', active);
+                    item.setAttribute('aria-pressed', active ? 'true' : 'false');
+                });
+            }));
+        } else {
+            wrapper.style.display = 'none';
+            select.innerHTML = '';
+            options.innerHTML = '';
+        }
+        document.getElementById('product-modal').style.display = 'flex';
+    }
+    function handleAddToCart() {
+        if (!currentProduct) return;
+        const addedProduct = currentProduct;
+        const v = document.getElementById('variant-select');
+        const sv = v.parentElement.style.display !== 'none' ? v.value : '';
+        const exist = cart.find(i => i.nama === addedProduct.Nama && i.variasi === sv);
+        if (exist) { exist.qty++; }
+        else { cart.push({ nama: addedProduct.Nama, harga: Number(addedProduct.Harga), gambar: addedProduct.Gambar, kategori: addedProduct.Kategori, variasi: sv, qty: 1 }); }
+        document.getElementById('product-modal').style.display = 'none';
+        updateCartUI();
+        triggerFlyToCartAnimation(document.getElementById('modal-product-image'));
+        showCartFeedback(addedProduct.Nama);
+    }
     function updateCartUI() { const badge = document.getElementById('cart-badge'); const list = document.getElementById('cart-items-list'); const totalEl = document.getElementById('cart-total'); const totalItems = cart.reduce((s, i) => s + i.qty, 0);
-        persistCart(); let totalAmount = 0; badge.textContent = totalItems; if (totalItems > 0) { badge.classList.add('active'); } else { badge.classList.remove('active'); } list.innerHTML = ''; if (cart.length === 0) { list.innerHTML = '<p>Keranjang kosong.</p>'; } else { cart.forEach((item, index) => { totalAmount += item.harga * item.qty; list.innerHTML += `<div class="cart-item" style="display:flex;align-items:center;margin-bottom:15px;"><img src="${item.gambar}" style="width:60px;height:60px;border-radius:8px;object-fit:cover" alt="${item.nama}"><div style="flex-grow:1;margin-left:10px;"><strong>${item.nama}</strong> ${item.variasi ? `(${item.variasi})` : ''}<br><small>Rp ${item.harga.toLocaleString('id-ID')}</small></div><div style="display:flex;align-items:center;"><button class="qty-btn" data-index="${index}" data-change="-1">-</button><input value="${item.qty}" style="width:40px;text-align:center" readonly><button class="qty-btn" data-index="${index}" data-change="1">+</button></div></div>`; }); } totalEl.textContent = `Rp ${totalAmount.toLocaleString('id-ID')}`; }
+        persistCart(); let totalAmount = 0; badge.textContent = totalItems; if (totalItems > 0) { badge.classList.add('active'); } else { badge.classList.remove('active'); } list.innerHTML = ''; if (cart.length === 0) { list.innerHTML = '<p>Keranjang kosong.</p>'; } else { cart.forEach((item, index) => { totalAmount += item.harga * item.qty; list.innerHTML += `<div class="cart-item"><img class="cart-item-image" src="${item.gambar}" alt="${item.nama}"><div class="cart-item-details"><strong>${item.nama}</strong> ${item.variasi ? `<span class="cart-item-variant">(${item.variasi})</span>` : ''}<small>Rp ${item.harga.toLocaleString('id-ID')}</small></div><div class="cart-qty-control" aria-label="Jumlah ${item.nama}"><button class="qty-btn" type="button" aria-label="Kurangi jumlah" data-index="${index}" data-change="-1">−</button><output class="qty-value">${item.qty}</output><button class="qty-btn" type="button" aria-label="Tambah jumlah" data-index="${index}" data-change="1">+</button></div></div>`; }); } totalEl.textContent = `Rp ${totalAmount.toLocaleString('id-ID')}`; }
     function updateCartQuantity(i, c) { if (cart[i]) { cart[i].qty += c; if (cart[i].qty <= 0) { cart.splice(i, 1); } updateCartUI(); } }
-    function sendOrder() { if (cart.length === 0) return; const t = cart.reduce((s, i) => s + i.harga * i.qty, 0); const n = document.getElementById('cart-notes').value; let m = `Hallo Dapur Doa Umi x Risoles Hyra, Saya Mau Pesan:\n\n`; cart.forEach(i => { m += `*${i.nama}* ${i.variasi ? `(${i.variasi})` : ''}\n- Jumlah: ${i.qty} x Rp ${i.harga.toLocaleString('id-ID')}\n\n`; }); m += `*Total Pembayaran: Rp ${t.toLocaleString('id-ID')}*\n`; if (n) m += `*Catatan:* ${n}`; const u = `https://api.whatsapp.com/send?phone=${CONFIG.WHATSAPP_NUMBER}&text=${encodeURIComponent(m)}`; window.open(u, '_blank'); const d = { items: [...cart], catatan: n }; cart = []; persistCart(); document.getElementById('cart-notes').value = ''; updateCartUI(); document.getElementById('cart-modal').style.display = 'none'; fetch(CONFIG.SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'saveTransaction', data: d }) }); }
-    
-    // --- FUNGSI PEMBAYARAN QRIS & BUKTI TRANSFER ---
-    function showQrisModal() {
-        if (cart.length === 0) return;
+    function getCheckoutSnapshot() {
+        if (!Array.isArray(cart) || cart.length === 0) {
+            return { ok: false, message: 'Keranjang masih kosong.' };
+        }
 
-        const totalAmount = cart.reduce((sum, item) => sum + item.harga * item.qty, 0);
-        const originalNotes = document.getElementById('cart-notes').value;
+        const items = [];
+        for (const item of cart) {
+            const name = String(item.nama || '').trim();
+            const price = Number(item.harga);
+            const qty = Number(item.qty);
+            if (!name || !Number.isFinite(price) || price < 0 || !Number.isInteger(qty) || qty < 1 || qty > 999) {
+                return { ok: false, message: 'Ada produk dengan harga atau jumlah yang tidak valid. Periksa kembali keranjang.' };
+            }
+            items.push({
+                nama: name,
+                harga: price,
+                gambar: String(item.gambar || ''),
+                kategori: String(item.kategori || ''),
+                variasi: String(item.variasi || ''),
+                qty
+            });
+        }
 
-        // --- BLOK WHATSAPP NOTIFIKASI PENJUAL DIHAPUS ---
+        const total = items.reduce((sum, item) => sum + item.harga * item.qty, 0);
+        if (!Number.isFinite(total) || total < 0) {
+            return { ok: false, message: 'Total pesanan tidak valid. Silakan periksa keranjang.' };
+        }
 
-        // Tampilkan modal QRIS
-        document.getElementById('qris-image').src = CONFIG.QRIS_IMAGE_URL;
-        document.getElementById('qris-total').textContent = `Rp ${totalAmount.toLocaleString('id-ID')}`;
-        document.getElementById('qris-modal').style.display = 'flex';
-        
-        // Simpan data transaksi ke spreadsheet
-        const spreadsheetNotes = `Pembayaran via QRIS. Catatan Pembeli: ${originalNotes || '-'}`;
-        const transactionData = { items: [...cart], catatan: spreadsheetNotes };
-        fetch(CONFIG.SCRIPT_URL, { 
-            method: 'POST', 
-            body: JSON.stringify({ action: 'saveTransaction', data: transactionData }) 
+        const notes = String(document.getElementById('cart-notes')?.value || '').trim();
+        if (notes.length > 1000) {
+            return { ok: false, message: 'Catatan terlalu panjang. Maksimal 1.000 karakter.' };
+        }
+
+        return { ok: true, items, total, notes };
+    }
+
+    function showCheckoutFeedback(message, type = 'info') {
+        const box = document.getElementById('checkout-feedback');
+        if (!box) return;
+        box.hidden = false;
+        box.className = `checkout-feedback is-${type}`;
+        box.textContent = message;
+    }
+
+    function clearCheckoutFeedback() {
+        const box = document.getElementById('checkout-feedback');
+        if (!box) return;
+        box.hidden = true;
+        box.textContent = '';
+        box.className = 'checkout-feedback';
+    }
+
+    function setCheckoutBusy(isBusy, activeMethod = '') {
+        checkoutBusy = isBusy;
+        const whatsappButton = document.getElementById('order-whatsapp-btn');
+        const qrisButton = document.getElementById('order-qris-btn');
+        const closeButton = document.getElementById('close-cart-btn');
+        const notesField = document.getElementById('cart-notes');
+        const controls = [whatsappButton, qrisButton];
+
+        controls.forEach(button => {
+            if (!button) return;
+            if (!button.dataset.originalLabel) button.dataset.originalLabel = button.textContent.trim();
+            button.disabled = isBusy;
+            button.setAttribute('aria-busy', isBusy ? 'true' : 'false');
+            if (isBusy && button.id === activeMethod) {
+                button.innerHTML = '<span class="checkout-spinner" aria-hidden="true"></span> Memproses...';
+            } else {
+                button.textContent = button.dataset.originalLabel;
+            }
         });
 
-        // Simpan detail pesanan untuk dikirim sebagai bukti transfer, LALU kosongkan keranjang
-        lastOrderForProof = {
-            items: [...cart],
-            notes: originalNotes,
-            total: totalAmount
-        };
-        cart = []; persistCart();
-        document.getElementById('cart-notes').value = '';
-        updateCartUI();
-        document.getElementById('cart-modal').style.display = 'none';
+        if (closeButton) closeButton.disabled = isBusy;
+        if (notesField) notesField.disabled = isBusy;
+        document.querySelectorAll('#cart-items-list .qty-btn').forEach(button => {
+            button.disabled = isBusy;
+        });
+        document.getElementById('cart-modal')?.classList.toggle('checkout-is-busy', isBusy);
     }
+
+    async function saveCheckoutTransaction(data) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 25000);
+        try {
+            const response = await fetch(CONFIG.SCRIPT_URL, {
+                method: 'POST',
+                body: JSON.stringify({ action: 'saveTransaction', data }),
+                signal: controller.signal
+            });
+            if (!response.ok) throw new Error(`Server merespons dengan status ${response.status}.`);
+            let result;
+            try {
+                result = await response.json();
+            } catch (_) {
+                throw new Error('Respons server tidak dapat dibaca. Status pencatatan belum dapat dipastikan.');
+            }
+            if (!result || result.status !== 'success') {
+                throw new Error(result?.message || 'Server belum mengonfirmasi penyimpanan pesanan.');
+            }
+            return result;
+        } catch (error) {
+            if (error.name === 'AbortError') {
+                throw new Error('Koneksi terlalu lama. Status pesanan belum dapat dipastikan; periksa ke admin sebelum mengirim ulang.');
+            }
+            throw error;
+        } finally {
+            clearTimeout(timeoutId);
+        }
+    }
+
+    function clearCartAfterCheckout() {
+        cart = [];
+        persistCart();
+        const notesField = document.getElementById('cart-notes');
+        if (notesField) notesField.value = '';
+        updateCartUI();
+    }
+
+    function showCheckoutToast(message, type = 'success') {
+        const toast = document.getElementById('toast');
+        if (!toast) return;
+        if (checkoutToastTimer) clearTimeout(checkoutToastTimer);
+        toast.textContent = message;
+        toast.dataset.type = type;
+        toast.classList.remove('show');
+        void toast.offsetWidth;
+        toast.classList.add('show');
+        checkoutToastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
+    }
+
+    async function sendOrder() {
+        if (checkoutBusy) return;
+        const snapshot = getCheckoutSnapshot();
+        if (!snapshot.ok) {
+            showCheckoutFeedback(snapshot.message, 'error');
+            return;
+        }
+
+        const messageLines = ['Hallo Dapur Doa Umi x Risoles Hyra, Saya Mau Pesan:', ''];
+        snapshot.items.forEach(item => {
+            messageLines.push(`*${item.nama}* ${item.variasi ? `(${item.variasi})` : ''}`);
+            messageLines.push(`- Jumlah: ${item.qty} x Rp ${item.harga.toLocaleString('id-ID')}`);
+            messageLines.push('');
+        });
+        messageLines.push(`*Total Pembayaran: Rp ${snapshot.total.toLocaleString('id-ID')}*`);
+        if (snapshot.notes) messageLines.push(`*Catatan:* ${snapshot.notes}`);
+
+        const whatsappUrl = `https://api.whatsapp.com/send?phone=${CONFIG.WHATSAPP_NUMBER}&text=${encodeURIComponent(messageLines.join('\n'))}`;
+        // Open WhatsApp synchronously during the click gesture to avoid popup blocking.
+        const whatsappWindow = window.open(whatsappUrl, '_blank');
+        if (!whatsappWindow) {
+            showCheckoutFeedback('WhatsApp tidak dapat dibuka. Izinkan pop-up atau coba buka kembali dari tombol Pesan WhatsApp. Keranjang tetap aman.', 'error');
+            return;
+        }
+
+        setCheckoutBusy(true, 'order-whatsapp-btn');
+        showCheckoutFeedback('WhatsApp dibuka. Pesanan sedang dicatat ke sistem toko...', 'processing');
+        try {
+            await saveCheckoutTransaction({ items: snapshot.items, catatan: snapshot.notes });
+            clearCartAfterCheckout();
+            document.getElementById('cart-modal').style.display = 'none';
+            clearCheckoutFeedback();
+            showCheckoutToast('Pesanan berhasil dicatat. Lanjutkan pengiriman pesan di WhatsApp.');
+        } catch (error) {
+            console.error('Gagal mengonfirmasi pencatatan pesanan WhatsApp:', error);
+            showCheckoutFeedback(`${error.message} Keranjang tidak dikosongkan. Jangan kirim pesanan ulang sebelum memeriksa statusnya dengan admin.`, 'error');
+            showCheckoutToast('Status pencatatan belum dapat dipastikan.', 'error');
+        } finally {
+            setCheckoutBusy(false);
+        }
+    }
+
+    // --- FUNGSI PEMBAYARAN QRIS & BUKTI TRANSFER ---
+    async function showQrisModal() {
+        if (checkoutBusy) return;
+        const snapshot = getCheckoutSnapshot();
+        if (!snapshot.ok) {
+            showCheckoutFeedback(snapshot.message, 'error');
+            return;
+        }
+
+        setCheckoutBusy(true, 'order-qris-btn');
+        showCheckoutFeedback('Menyiapkan QRIS dan mencatat pesanan ke sistem...', 'processing');
+        const spreadsheetNotes = `Pembayaran via QRIS. Catatan Pembeli: ${snapshot.notes || '-'}`;
+        try {
+            await saveCheckoutTransaction({ items: snapshot.items, catatan: spreadsheetNotes });
+
+            lastOrderForProof = {
+                items: snapshot.items.map(item => ({ ...item })),
+                notes: snapshot.notes,
+                total: snapshot.total
+            };
+
+            document.getElementById('qris-image').src = CONFIG.QRIS_IMAGE_URL;
+            document.getElementById('qris-total').textContent = `Rp ${snapshot.total.toLocaleString('id-ID')}`;
+            clearCartAfterCheckout();
+            document.getElementById('cart-modal').style.display = 'none';
+            clearCheckoutFeedback();
+            document.getElementById('qris-modal').style.display = 'flex';
+        } catch (error) {
+            console.error('Gagal mengonfirmasi pencatatan pesanan QRIS:', error);
+            showCheckoutFeedback(`${error.message} Keranjang tetap tersimpan. Periksa status ke admin sebelum mencoba kembali.`, 'error');
+        } finally {
+            setCheckoutBusy(false);
+        }
+    }
+
+    // --- AKHIR FUNGSI ---
 
     function sendTransferProof() {
         if (!lastOrderForProof || lastOrderForProof.items.length === 0) {
@@ -322,6 +685,27 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- AKHIR FUNGSI ---
 
     function addProductToCart(product) { if (!product) return; const existingItem = cart.find(item => item.nama === product.Nama && !item.variasi); if (existingItem) { existingItem.qty++; } else { cart.push({ nama: product.Nama, harga: Number(product.Harga), gambar: product.Gambar, kategori: product.Kategori, variasi: '', qty: 1 }); } updateCartUI(); }
+    let cartFeedbackTimer = null;
+    function showCartFeedback(productName) {
+        let toast = document.getElementById('cart-add-feedback');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'cart-add-feedback';
+            toast.className = 'cart-add-feedback';
+            toast.setAttribute('role', 'status');
+            toast.setAttribute('aria-live', 'polite');
+            document.body.appendChild(toast);
+        }
+        toast.innerHTML = `<span class="cart-feedback-check">✓</span><span><strong>Masuk keranjang</strong><small>${String(productName || 'Produk').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}</small></span>`;
+        toast.classList.remove('show');
+        void toast.offsetWidth;
+        toast.classList.add('show');
+        const badge = document.getElementById('cart-badge');
+        if (badge) { badge.classList.remove('cart-badge-pop'); void badge.offsetWidth; badge.classList.add('cart-badge-pop'); }
+        if (cartFeedbackTimer) clearTimeout(cartFeedbackTimer);
+        cartFeedbackTimer = setTimeout(() => toast.classList.remove('show'), 2100);
+    }
+
     function triggerFlyToCartAnimation(startElement) { const cartBtn = document.getElementById('cart-btn'); const endRect = cartBtn.getBoundingClientRect(); const startRect = startElement.getBoundingClientRect(); const flyEl = document.createElement('div'); flyEl.className = 'fly-to-cart-element'; document.body.appendChild(flyEl); flyEl.style.left = `${startRect.left + startRect.width / 2}px`; flyEl.style.top = `${startRect.top + startRect.height / 2}px`; const endX = endRect.left + endRect.width / 2 - startRect.left - startRect.width / 2; const endY = endRect.top + endRect.height / 2 - startRect.top - startRect.height / 2; flyEl.style.setProperty('--cart-end-x', `${endX}px`); flyEl.style.setProperty('--cart-end-y', `${endY}px`); flyEl.addEventListener('animationend', () => { flyEl.remove(); }); }
     let notifAutoTimer = null;
     let notifCloseTimer = null;
@@ -496,7 +880,56 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const adminFormModal = document.getElementById('admin-form-modal');
-    async function showAdminPanel() { const p = prompt("Masukkan kata sandi admin:"); if (p === CONFIG.ADMIN_PASSWORD) { mainContent.style.display = 'none'; adminPage.style.display = 'block'; adminPage.innerHTML = '<h2>Memuat...</h2>'; try { const h = await fetch(`${CONFIG.SCRIPT_URL}?action=getHistory`); allHistory = await h.json(); renderAdminPage(); } catch (e) { adminPage.innerHTML = '<h2>Gagal memuat riwayat.</h2>'; } } else if (p !== null) { alert("Kata sandi salah!"); } }
+    function requestAdminPassword() {
+        return new Promise(resolve => {
+            const overlay = document.createElement('div');
+            overlay.className = 'hyra-login-overlay';
+            overlay.innerHTML = `
+              <section class="hyra-login-glass" role="dialog" aria-modal="true" aria-labelledby="hyra-login-title">
+                <div class="hyra-login-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.2c0 4.7 3.2 8.1 7.5 9.8 4.3-1.7 7.5-5.1 7.5-9.8V6L12 3Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+                <p class="hyra-login-eyebrow">HYRASTORE • SECURE ACCESS</p>
+                <h2 id="hyra-login-title">Login Admin</h2>
+                <p class="hyra-login-desc">Masukkan kata sandi untuk mengelola toko.</p>
+                <form class="hyra-login-form">
+                  <label for="hyra-admin-password">Kata sandi admin</label>
+                  <div class="hyra-password-field"><input id="hyra-admin-password" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi" required><button type="button" class="hyra-password-toggle" aria-label="Tampilkan kata sandi"><svg viewBox="0 0 24 24"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></svg></button></div>
+                  <p class="hyra-login-error" role="alert" aria-live="polite"></p>
+                  <div class="hyra-login-actions"><button type="button" class="hyra-login-cancel">Batal</button><button type="submit" class="hyra-login-submit">Masuk <span aria-hidden="true">→</span></button></div>
+                </form>
+              </section>`;
+            document.body.appendChild(overlay);
+            const form = overlay.querySelector('form');
+            const input = overlay.querySelector('input');
+            const error = overlay.querySelector('.hyra-login-error');
+            let settled = false;
+            const finish = value => { if (settled) return; settled = true; overlay.classList.add('is-closing'); setTimeout(() => overlay.remove(), 160); resolve(value); };
+            overlay.querySelector('.hyra-login-cancel').addEventListener('click', () => finish(null));
+            overlay.querySelector('.hyra-password-toggle').addEventListener('click', e => {
+                const visible = input.type === 'password'; input.type = visible ? 'text' : 'password';
+                e.currentTarget.setAttribute('aria-label', visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+            });
+            form.addEventListener('submit', e => { e.preventDefault(); if (!input.value.trim()) { error.textContent = 'Kata sandi wajib diisi.'; return; } if (input.value !== CONFIG.ADMIN_PASSWORD) { error.textContent = 'Kata sandi tidak sesuai. Coba lagi.'; input.value = ''; input.focus(); return; } finish(input.value); });
+            overlay.addEventListener('click', e => { if (e.target === overlay) finish(null); });
+            const onKey = e => { if (e.key === 'Escape' && !settled) { document.removeEventListener('keydown', onKey); finish(null); } };
+            document.addEventListener('keydown', onKey);
+            form.addEventListener('submit', () => document.removeEventListener('keydown', onKey), { once: true });
+            requestAnimationFrame(() => input.focus());
+        });
+    }
+    async function showAdminPanel() {
+        const password = await requestAdminPassword();
+        if (password !== CONFIG.ADMIN_PASSWORD) return;
+        mainContent.style.display = 'none';
+        adminPage.style.display = 'block';
+        adminPage.innerHTML = '<div class="hyra-admin-loading">Membuka dashboard admin…</div>';
+        try {
+            // Home prefetch usually completes this before login. Reuse it instead of refetching.
+            if (!historyLoaded) await loadSalesHistory();
+            if (adminPage.style.display !== 'none') renderAdminPage();
+        } catch (e) {
+            adminPage.innerHTML = '<div class="hyra-admin-loading">Riwayat belum dapat dimuat. Periksa koneksi, lalu tekan Refresh.</div>';
+        }
+    }
     function renderAdminPage() {
         const a = adminPage;
         a.innerHTML = `<div class="hyra-admin-heading"><div><p class="hyra-eyebrow">HYRASTORE MANAGEMENT</p><h1>Dashboard Admin</h1><p class="hyra-subtitle">Pantau toko dan transaksi dalam satu tempat.</p></div><button class="btn-secondary" id="refresh-admin-btn">↻ Refresh</button></div>
@@ -527,11 +960,8 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('refresh-admin-btn').addEventListener('click', async e => {
           const b=e.currentTarget; b.disabled=true; b.textContent='Memuat...';
           try {
-            const response=await fetch(`${CONFIG.SCRIPT_URL}?action=getHistory`);
-            if(!response.ok) throw new Error('Gagal mengambil riwayat');
-            const data=await response.json();
-            if(!Array.isArray(data)) throw new Error('Format riwayat tidak sesuai');
-            allHistory=data; renderAdminDashboard(); renderAdminOrders();
+            await loadSalesHistory(true);
+            renderAdminDashboard(); renderAdminOrders();
           } catch(err) { alert(err.message || 'Gagal memperbarui dashboard'); }
           finally { b.disabled=false; b.textContent='↻ Refresh'; }
         });
@@ -756,7 +1186,7 @@ ${isQris ? `<div class="qris"><span class="qris-mark">QRIS</span><span class="qr
     };
 
     function renderAdminOrders() { const nC = document.getElementById('tab-transaksi'), fC = document.getElementById('tab-pesanan'); nC.innerHTML = ''; fC.innerHTML = '<h3>Selesai</h3><div id="completed-orders"></div><h3>Batal</h3><div id="canceled-orders"></div>'; const o = allHistory.reduce((a, i) => { a[i.ID_Pesanan] = a[i.ID_Pesanan] || []; a[i.ID_Pesanan].push(i); return a; }, {}); if (Object.keys(o).length === 0) { nC.innerHTML = '<p>Belum ada pesanan.</p>'; fC.querySelector('#completed-orders').innerHTML = '<p>Belum ada riwayat pesanan.</p>'; fC.querySelector('#canceled-orders').innerHTML = '<p>Belum ada riwayat pesanan.</p>'; return; } const sO = Object.keys(o).sort((a, b) => b - a); let n = 0, c = 0, x = 0; for (const oId of sO) { const i = o[oId], fI = i[0], s = fI.Status; let t = 0; let iH = ''; i.forEach(it => { t += it.TotalHarga; iH += `<div style="font-size:0.9em;">- ${it.NamaProduk} ${it.Variasi ? `(${it.Variasi})` : ''} x ${it.Qty}</div>`; }); const oC = document.createElement('div'); oC.className = 'order-card'; oC.style = "background:var(--card-bg);border:1px solid var(--border-color);border-radius:10px;padding:15px;margin-bottom:15px;"; oC.innerHTML = `<div style="font-weight:bold;margin-bottom:10px;display:flex;justify-content:space-between;"><span>ID: ${oId}</span><span style="font-size:0.8em">${new Date(fI.Timestamp).toLocaleString('id-ID')}</span></div><div>${iH}</div><div style="margin-top:10px;border-top:1px dashed var(--border-color);padding-top:10px;"><div><strong>Catatan:</strong> ${fI.Catatan || '-'}</div><div><strong>Total Pesanan: Rp ${t.toLocaleString('id-ID')}</strong></div><div style="margin-top:10px;"><button class="btn-secondary" onclick="printOrderReceipt('${oId}')">Cetak Struk</button> ${s === 'Baru' ? `<button class="btn-save" onclick="handleOrderStatusUpdate(event,'${oId}','Selesai')">Selesai</button><button class="btn-danger" onclick="handleOrderStatusUpdate(event,'${oId}','Batal')">Batal</button>` : `Status: <strong>${s}</strong>`}</div></div>`; if (s === 'Baru') { nC.appendChild(oC); n++; } else if (s === 'Selesai') { document.getElementById('completed-orders').appendChild(oC); c++; } else if (s === 'Batal') { document.getElementById('canceled-orders').appendChild(oC); x++; } } if (n === 0) nC.innerHTML = '<p>Tidak ada pesanan baru.</p>'; if (c === 0) document.getElementById('completed-orders').innerHTML = '<p>Tidak ada.</p>'; if (x === 0) document.getElementById('canceled-orders').innerHTML = '<p>Tidak ada.</p>'; }
-    window.handleOrderStatusUpdate = async (e, o, n) => { if (!confirm(`Yakin ubah status?`)) return; e.target.disabled = true; try { const r = await fetch(CONFIG.SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'updateOrderStatus', orderId: o, newStatus: n }) }); const rs = await r.json(); if (rs.status !== 'success') throw new Error(rs.message); allHistory.forEach(i => { if (i.ID_Pesanan == o) i.Status = n }); renderAdminOrders(); } catch (err) { alert('Gagal update status'); } };
+    window.handleOrderStatusUpdate = async (e, o, n) => { if (!confirm(`Yakin ubah status?`)) return; const button=e.currentTarget || e.target; button.disabled = true; try { const r = await fetch(CONFIG.SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'updateOrderStatus', orderId: o, newStatus: n }) }); const rs = await r.json(); if (rs.status !== 'success') throw new Error(rs.message); allHistory.forEach(i => { if (i.ID_Pesanan == o) i.Status = n }); bestSellerRows = calculateBestSellerRows(allHistory); writeBestSellerCache(bestSellerRows); renderBestSellers(bestSellerRows); renderAdminDashboard(); renderAdminOrders(); } catch (err) { alert('Gagal update status'); } finally { button.disabled = false; } };
     
     const themeToggleBtn = document.getElementById('theme-toggle');
     themeToggleBtn.addEventListener('click', () => {
@@ -770,7 +1200,11 @@ ${isQris ? `<div class="qris"><span class="qris-mark">QRIS</span><span class="qr
     const productSearchInput = document.getElementById('product-search');
     const clearProductSearchButton = document.getElementById('clear-product-search');
     if (productSearchInput) {
-        productSearchInput.addEventListener('input', () => renderProducts(activeCategory, productSearchInput.value));
+        productSearchInput.addEventListener('input', () => {
+            const value = productSearchInput.value;
+            window.clearTimeout(searchRenderTimer);
+            searchRenderTimer = window.setTimeout(() => renderProducts(activeCategory, value), 65);
+        });
     }
     if (clearProductSearchButton) {
         clearProductSearchButton.addEventListener('click', () => {
@@ -779,9 +1213,70 @@ ${isQris ? `<div class="qris"><span class="qris-mark">QRIS</span><span class="qr
         });
     }
     document.getElementById('admin-icon-container').addEventListener('click', showAdminPanel);
-    document.getElementById('home-btn').addEventListener('click', () => { mainContent.style.display = 'block'; adminPage.style.display = 'none'; });
-    document.getElementById('cart-btn').addEventListener('click', () => document.getElementById('cart-modal').style.display = 'flex');
-    document.getElementById('notif-btn').addEventListener('click', () => { document.getElementById('notification-content').innerHTML = notifications.length > 0 ? notifications.map(n => `<h3>${n.Judul}</h3><p>${n.Isi}</p><hr>`).join('') : '<p>Tidak ada info.</p>'; document.getElementById('notification-modal').style.display = 'flex' });
+    const setActiveBottomNav = (activeId) => {
+        document.querySelectorAll('.bottom-nav .nav-item').forEach(item => {
+            const active = item.id === activeId;
+            item.classList.toggle('active-nav', active);
+            item.setAttribute('aria-current', active ? 'page' : 'false');
+        });
+    };
+    const closeNavigationOverlays = () => {
+        document.querySelectorAll('.modal').forEach(modal => { modal.style.display = 'none'; });
+    };
+    const openHomeTab = () => {
+        closeNavigationOverlays();
+        setActiveBottomNav('home-btn');
+        mainContent.style.display = 'block';
+        adminPage.style.display = 'none';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    const openCartTab = () => {
+        closeNavigationOverlays();
+        setActiveBottomNav('cart-btn');
+        updateCartUI();
+        document.getElementById('cart-modal').style.display = 'flex';
+    };
+    const openInfoTab = () => {
+        closeNavigationOverlays();
+        setActiveBottomNav('notif-btn');
+        document.getElementById('notification-content').innerHTML = notifications.length > 0 ? notifications.map(n => `<h3>${n.Judul}</h3><p>${n.Isi}</p><hr>`).join('') : '<p>Tidak ada info.</p>';
+        document.getElementById('notification-modal').style.display = 'flex';
+    };
+    document.getElementById('home-btn').addEventListener('click', openHomeTab);
+    document.getElementById('cart-btn').addEventListener('click', openCartTab);
+    document.getElementById('notif-btn').addEventListener('click', openInfoTab);
+
+    // Swipe horizontally across the dock to switch tabs without closing the current panel first.
+    const bottomDock = document.querySelector('.bottom-nav');
+    let dockTouchStartX = 0;
+    let dockTouchStartY = 0;
+    let dockSwipeHandled = false;
+    bottomDock?.addEventListener('touchstart', event => {
+        const touch = event.changedTouches[0];
+        dockTouchStartX = touch.clientX;
+        dockTouchStartY = touch.clientY;
+        dockSwipeHandled = false;
+    }, { passive: true });
+    bottomDock?.addEventListener('touchend', event => {
+        const touch = event.changedTouches[0];
+        const dx = touch.clientX - dockTouchStartX;
+        const dy = touch.clientY - dockTouchStartY;
+        if (Math.abs(dx) < 42 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+        dockSwipeHandled = true;
+        const tabs = ['home-btn', 'cart-btn', 'notif-btn'];
+        const activeIndex = Math.max(0, tabs.indexOf(document.querySelector('.bottom-nav .nav-item.active-nav')?.id || 'home-btn'));
+        const nextIndex = Math.min(tabs.length - 1, Math.max(0, activeIndex + (dx < 0 ? 1 : -1)));
+        if (nextIndex !== activeIndex) ({ 'home-btn': openHomeTab, 'cart-btn': openCartTab, 'notif-btn': openInfoTab })[tabs[nextIndex]]();
+        setTimeout(() => { dockSwipeHandled = false; }, 80);
+    }, { passive: true });
+    bottomDock?.addEventListener('click', event => {
+        if (dockSwipeHandled) { event.preventDefault(); event.stopPropagation(); }
+    }, true);
+    document.querySelectorAll('.bottom-nav .nav-item').forEach(item => {
+        item.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); item.click(); }
+        });
+    });
     document.getElementById('add-to-cart-btn').addEventListener('click', handleAddToCart);
     document.getElementById('order-whatsapp-btn').addEventListener('click', sendOrder);
     document.getElementById('order-qris-btn').addEventListener('click', showQrisModal);
@@ -792,22 +1287,7 @@ ${isQris ? `<div class="qris"><span class="qris-mark">QRIS</span><span class="qr
     document.getElementById('close-notif-btn').addEventListener('click', () => document.getElementById('notification-modal').style.display = 'none');
     document.getElementById('admin-form-close-btn').addEventListener('click', () => document.getElementById('admin-form-modal').style.display = 'none');
     document.getElementById('close-qris-btn').addEventListener('click', () => document.getElementById('qris-modal').style.display = 'none');
-    productList.addEventListener('click', (e) => {
-        if (e.target.matches('.add-to-cart-icon-btn')) {
-            e.stopPropagation();
-            const productId = e.target.dataset.productId;
-            const product = allProducts.find(p => `${p.Nama}-${p.Kategori}`.replace(/\s+/g, '-') === productId);
-            if (product) {
-                const hasVariations = product.Variasi && String(product.Variasi).split(',').filter(v => v.trim() !== '').length > 0;
-                if (hasVariations) {
-                    openProductModal(product);
-                } else {
-                    addProductToCart(product);
-                    triggerFlyToCartAnimation(e.target);
-                }
-            }
-        }
-    });
+
 
     window.addEventListener('resize', adjustCategoryAlignment);
     updateCartUI();
