@@ -2140,355 +2140,231 @@ body.dark-mode #category-wrapper.is-sticky .category-section{
   flex:none!important;
 }
 
-/* HYRASTORE V4.3.8 — unified premium glass surfaces for products, admin and theme controls */
-:root{
-  --hyra-glass-light:rgba(255,255,255,.54);
-  --hyra-glass-light-strong:rgba(255,255,255,.68);
-  --hyra-glass-line:rgba(255,255,255,.58);
-  --hyra-glass-shadow:0 10px 28px rgba(95,68,35,.10),inset 0 1px 0 rgba(255,255,255,.62);
-}
-body:not(.dark-mode) .product-card{
-  background:linear-gradient(145deg,rgba(255,255,255,.68),rgba(255,250,243,.48))!important;
-  border:1px solid rgba(255,255,255,.68)!important;
-  box-shadow:0 8px 24px rgba(103,74,39,.09),inset 0 1px 0 rgba(255,255,255,.75)!important;
-  backdrop-filter:blur(13px) saturate(135%)!important;
-  -webkit-backdrop-filter:blur(13px) saturate(135%)!important;
-}
-.product-card{border-radius:22px!important;overflow:hidden!important;contain:layout paint!important}
-.product-card .product-image-wrap{overflow:hidden!important;background:rgba(255,255,255,.16)!important}
-.product-card img{width:100%!important;height:clamp(132px,36vw,178px)!important;aspect-ratio:auto!important;object-fit:cover!important}
-.product-card .info{padding:11px 12px 12px!important;background:transparent!important}
-.product-card .info h3{margin:0 0 5px!important;min-height:0!important;line-height:1.28!important;font-size:.91rem!important}
-.product-category-label{margin-bottom:4px!important}
-.price-container{margin-top:7px!important;gap:7px!important}
-.price-container small{margin-bottom:1px!important}
-.price-container p{margin:0!important;font-size:.94rem!important}
-.add-to-cart-icon-btn{width:36px!important;height:36px!important;flex-basis:36px!important;border-radius:13px!important;box-shadow:0 5px 14px rgba(220,132,31,.20)!important}
-body.dark-mode .product-card{
-  background:linear-gradient(145deg,rgba(27,39,54,.72),rgba(12,22,35,.52))!important;
-  border:1px solid rgba(190,215,244,.22)!important;
-  box-shadow:0 10px 28px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.12)!important;
-  backdrop-filter:blur(13px) saturate(135%)!important;
-  -webkit-backdrop-filter:blur(13px) saturate(135%)!important;
-}
-body.dark-mode .product-card .info{background:transparent!important}
-body.dark-mode .product-card .info h3{color:#f3f6fb!important}
-body.dark-mode .product-card .info p,body.dark-mode .product-card .info small,body.dark-mode .product-category-label{color:#c4d1e1!important}
-body.dark-mode .product-image-badge{background:rgba(14,25,39,.76)!important;color:#f7f9fc!important;border:1px solid rgba(255,255,255,.18)!important}
 
-/* Admin surfaces: preserve controls and content, restyle only their containers. */
-#admin-page{color:var(--text-color)!important}
-#admin-page .hyra-admin-heading,
-#admin-page .hyra-appearance-panel,
-#admin-page .hyra-bg-admin-card,
-#admin-page .admin-tab-content,
-#admin-page .admin-section,
-#admin-page .admin-card,
-#admin-page .stats-card,
-#admin-page .dashboard-card,
-#admin-page .form-section{
-  background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,250,243,.42))!important;
-  border:1px solid rgba(255,255,255,.62)!important;
-  border-radius:18px!important;
-  box-shadow:0 8px 24px rgba(95,68,35,.08),inset 0 1px 0 rgba(255,255,255,.58)!important;
-  backdrop-filter:blur(12px) saturate(130%)!important;
-  -webkit-backdrop-filter:blur(12px) saturate(130%)!important;
+/* HYRASTORE Premium Admin Login — V4.3.7 */
+#admin-page:has(.hyra-login-shell) {
+  min-height: min(780px, calc(100svh - 36px));
+  display: grid;
+  place-items: center;
+  padding: clamp(14px, 4vw, 34px);
 }
-#admin-page .hyra-admin-heading{padding:14px 16px!important}
-#admin-page .hyra-appearance-panel,#admin-page .hyra-bg-admin-card{padding:14px!important}
-#admin-page #admin-tabs .admin-tab{background:rgba(255,255,255,.42)!important;border:1px solid rgba(255,255,255,.55)!important;color:var(--text-color)!important;backdrop-filter:blur(10px)!important;-webkit-backdrop-filter:blur(10px)!important}
-#admin-page #admin-tabs .admin-tab.active{background:rgba(30,43,56,.88)!important;border-color:rgba(255,255,255,.34)!important;color:#fff!important}
-#admin-page .admin-table{background:rgba(255,255,255,.24)!important;border-radius:12px!important;overflow:hidden}
-#admin-page .admin-table th{background:rgba(255,255,255,.42)!important}
-#admin-page input:not([type=checkbox]):not([type=radio]),#admin-page textarea,#admin-page select{
-  background:rgba(255,255,255,.58)!important;border:1px solid rgba(255,255,255,.72)!important;border-radius:12px!important;color:#292720!important;
+.hyra-login-shell {
+  position: relative; isolation: isolate; overflow: hidden; width: 100%;
+  min-height: min(720px, calc(100svh - 64px)); display: grid; place-items: center;
+  padding: 26px 16px; border-radius: 30px;
+  background: radial-gradient(ellipse at 15% 10%, rgba(246,177,105,.24), transparent 42%),
+              radial-gradient(ellipse at 90% 90%, rgba(105,146,202,.18), transparent 40%),
+              linear-gradient(145deg, #fffaf3 0%, #f5eee5 52%, #e9eef5 100%);
+  border: 1px solid rgba(255,255,255,.75);
 }
-body.dark-mode #admin-page .hyra-admin-heading,
-body.dark-mode #admin-page .hyra-appearance-panel,
-body.dark-mode #admin-page .hyra-bg-admin-card,
-body.dark-mode #admin-page .admin-tab-content,
-body.dark-mode #admin-page .admin-section,
-body.dark-mode #admin-page .admin-card,
-body.dark-mode #admin-page .stats-card,
-body.dark-mode #admin-page .dashboard-card,
-body.dark-mode #admin-page .form-section{
-  background:linear-gradient(145deg,rgba(28,43,61,.72),rgba(9,20,34,.58))!important;
-  border-color:rgba(193,218,246,.20)!important;
-  box-shadow:0 10px 26px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.10)!important;
+.hyra-login-glow { position:absolute; z-index:-1; width:220px; height:220px; border-radius:50%; filter:blur(2px); opacity:.5; pointer-events:none; }
+.hyra-login-glow-one { top:-105px; right:-60px; background:radial-gradient(circle,rgba(226,153,87,.45),transparent 68%); }
+.hyra-login-glow-two { bottom:-120px; left:-75px; background:radial-gradient(circle,rgba(93,130,181,.32),transparent 68%); }
+.hyra-login-card {
+  width:min(100%, 430px); position:relative; padding:clamp(25px,6vw,42px);
+  border:1px solid rgba(255,255,255,.85); border-radius:27px;
+  background:rgba(255,255,255,.72); box-shadow:0 24px 70px rgba(55,48,39,.12), inset 0 1px rgba(255,255,255,.9);
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
 }
-body.dark-mode #admin-page #admin-tabs .admin-tab{background:rgba(17,31,48,.55)!important;border-color:rgba(190,215,244,.18)!important;color:#e5edf7!important}
-body.dark-mode #admin-page #admin-tabs .admin-tab.active{background:rgba(220,235,250,.20)!important;color:#fff!important;border-color:rgba(255,255,255,.30)!important}
-body.dark-mode #admin-page input:not([type=checkbox]):not([type=radio]),body.dark-mode #admin-page textarea,body.dark-mode #admin-page select{background:rgba(8,20,35,.58)!important;border-color:rgba(190,215,244,.22)!important;color:#f0f5fb!important}
-body.dark-mode #admin-page .admin-table,body.dark-mode #admin-page .admin-table th{background:rgba(9,21,36,.32)!important}
+.hyra-login-brand { display:flex; align-items:center; gap:11px; color:#253247; font-size:13px; font-weight:850; letter-spacing:1.5px; }
+.hyra-login-brand small { display:block; margin-top:3px; color:#9a8068; font-size:9px; letter-spacing:2.2px; }
+.hyra-login-mark { width:39px; height:39px; display:grid; place-items:center; border-radius:13px; color:white; font-family:Georgia,serif; font-size:24px; background:linear-gradient(145deg,#263a55,#526b88); box-shadow:0 7px 18px rgba(38,58,85,.22); }
+.hyra-login-icon { width:54px; height:54px; display:grid; place-items:center; margin:34px 0 17px; border-radius:18px; color:#fff; font-size:25px; background:linear-gradient(145deg,#d49a62,#ad7045); box-shadow:0 10px 24px rgba(173,112,69,.24); }
+.hyra-login-eyebrow { margin:0 0 8px; color:#ad7950; font-size:10px; font-weight:800; letter-spacing:2px; }
+.hyra-login-card h1 { margin:0; color:#263449; font-size:clamp(29px,7vw,39px); line-height:1.12; letter-spacing:-1.4px; }
+.hyra-login-card h1 span { color:#bd8154; }
+.hyra-login-description { margin:13px 0 27px; color:#77808c; font-size:13px; line-height:1.7; }
+.hyra-login-card form label { display:block; margin-bottom:9px; color:#3d4959; font-size:12px; font-weight:750; }
+.hyra-login-input-wrap { min-height:53px; display:flex; align-items:center; gap:10px; padding:0 13px; border:1px solid #e2e3e5; border-radius:14px; background:rgba(255,255,255,.8); transition:border-color .2s,box-shadow .2s; }
+.hyra-login-input-wrap:focus-within { border-color:#bd906c; box-shadow:0 0 0 3px rgba(189,144,108,.13); }
+.hyra-login-input-wrap>span { color:#9a8068; font-size:18px; }
+.hyra-login-input-wrap input { min-width:0; flex:1; height:49px; border:0!important; outline:0!important; background:transparent!important; color:#29384a!important; font:inherit; font-size:14px; box-shadow:none!important; }
+.hyra-login-input-wrap button { border:0; padding:7px 2px; color:#a66f48; background:transparent; font-size:11px; font-weight:750; cursor:pointer; }
+.hyra-login-error { min-height:18px; margin:7px 2px 8px; color:#bd4141; font-size:11px; }
+.hyra-login-submit { width:100%; min-height:52px; display:flex; align-items:center; justify-content:space-between; padding:0 18px; border:0; border-radius:14px; color:white; background:linear-gradient(110deg,#263b56,#405b7a); box-shadow:0 9px 22px rgba(38,59,86,.2); font-size:13px; font-weight:800; cursor:pointer; }
+.hyra-login-submit:disabled { opacity:.65; cursor:wait; }
+.hyra-login-submit span:last-child { font-size:20px; }
+.hyra-login-back { display:block; margin:20px auto 0; border:0; background:transparent; color:#667487; font-size:12px; font-weight:700; cursor:pointer; }
+.hyra-login-footer { display:flex; justify-content:center; align-items:center; gap:7px; margin-top:29px; color:#9299a2; font-size:9px; letter-spacing:.25px; }
+.hyra-login-status-dot { width:6px; height:6px; border-radius:50%; background:#5ca786; box-shadow:0 0 0 3px rgba(92,167,134,.12); }
+.hyra-admin-loading { min-height:55vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; color:var(--text-color,#333); text-align:center; }
+.hyra-login-spinner { width:30px; height:30px; border:3px solid rgba(120,130,145,.2); border-top-color:#b98159; border-radius:50%; animation:hyraLoginSpin .8s linear infinite; }
+@keyframes hyraLoginSpin { to { transform:rotate(360deg); } }
+body.dark-mode .hyra-login-shell { background:radial-gradient(ellipse at 15% 10%,rgba(189,129,84,.16),transparent 42%),radial-gradient(ellipse at 90% 90%,rgba(87,123,174,.2),transparent 40%),linear-gradient(145deg,#111b29,#1b2635 55%,#202b3a); border-color:rgba(255,255,255,.08); }
+body.dark-mode .hyra-login-card { background:rgba(29,40,55,.82); border-color:rgba(255,255,255,.1); box-shadow:0 24px 70px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.06); }
+body.dark-mode .hyra-login-brand, body.dark-mode .hyra-login-card h1 { color:#edf2f8; }
+body.dark-mode .hyra-login-description, body.dark-mode .hyra-login-back { color:#aab5c4; }
+body.dark-mode .hyra-login-card form label { color:#d5dce5; }
+body.dark-mode .hyra-login-input-wrap { background:rgba(12,19,29,.55); border-color:rgba(255,255,255,.13); }
+body.dark-mode .hyra-login-input-wrap input { color:#f2f5f8!important; }
+body.dark-mode .hyra-login-footer { color:#8995a5; }
+@media(max-width:480px) {
+  #admin-page:has(.hyra-login-shell) { padding:8px; min-height:calc(100svh - 20px); }
+  .hyra-login-shell { min-height:calc(100svh - 36px); border-radius:23px; padding:18px 12px; }
+  .hyra-login-card { border-radius:22px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .hyra-login-spinner { animation:none; }
+  .hyra-login-input-wrap,.hyra-login-submit { transition:none; }
+}
 
-/* Glass theme and admin shortcut buttons. */
-.top-bar-icon#admin-icon-container,.top-bar-icon#theme-toggle{
-  background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,.28))!important;
-  border:1px solid rgba(255,255,255,.70)!important;
-  border-radius:50%!important;
-  box-shadow:0 7px 20px rgba(75,57,36,.10),inset 0 1px 0 rgba(255,255,255,.72)!important;
-  backdrop-filter:blur(14px) saturate(145%)!important;
-  -webkit-backdrop-filter:blur(14px) saturate(145%)!important;
-  color:#344453!important;
+
+/* V4.3.7 Admin Login Responsive + Mascot Logo Fix */
+#admin-page:has(.hyra-login-shell){
+  box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  min-height:calc(100svh - 28px)!important;padding:clamp(12px,3vw,24px)!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
 }
-.top-bar-icon#admin-icon-container .top-action-svg,.top-bar-icon#theme-toggle .top-action-svg{stroke:currentColor!important}
-body.dark-mode .top-bar-icon#admin-icon-container,body.dark-mode .top-bar-icon#theme-toggle{
-  background:linear-gradient(145deg,rgba(34,52,73,.66),rgba(9,22,39,.42))!important;
-  border-color:rgba(220,237,255,.28)!important;
-  box-shadow:0 7px 20px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.16)!important;
-  color:#e7f1fc!important;
+.hyra-login-shell{box-sizing:border-box!important;width:100%!important;max-width:760px!important;min-width:0!important;
+  min-height:0!important;padding:clamp(18px,4vw,34px)!important;margin:0 auto!important;
+  overflow:hidden!important;border-radius:clamp(20px,4vw,30px)!important;}
+.hyra-login-card{box-sizing:border-box!important;width:100%!important;max-width:480px!important;min-width:0!important;
+  margin:0 auto!important;padding:clamp(22px,5vw,38px)!important;border-radius:24px!important;}
+.hyra-login-brand{min-width:0;gap:12px;font-size:13px;letter-spacing:1.4px;}
+.hyra-login-mark{width:58px!important;height:58px!important;flex:0 0 58px!important;overflow:hidden!important;
+  display:grid!important;place-items:center!important;border-radius:17px!important;background:#fff!important;
+  border:1px solid rgba(38,58,85,.10)!important;box-shadow:0 5px 16px rgba(38,58,85,.10)!important;}
+.hyra-login-mark img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;padding:2px!important;}
+.hyra-login-icon{margin:22px 0 15px!important;width:46px!important;height:46px!important;border-radius:15px!important;}
+.hyra-login-description{margin-bottom:22px!important;}
+.hyra-login-input-wrap{width:100%;box-sizing:border-box;min-width:0;}
+.hyra-login-input-wrap input{width:0;min-width:0;}
+.hyra-login-submit{box-sizing:border-box;width:100%;gap:12px;}
+.hyra-login-footer{flex-wrap:wrap;text-align:center;line-height:1.5;margin-top:22px!important;}
+body.hyra-admin-login-active .bottom-nav{display:none!important;}
+body.hyra-admin-login-active .container{padding-bottom:12px!important;}
+@media(max-width:520px){
+  #admin-page:has(.hyra-login-shell){padding:10px!important;min-height:calc(100svh - 20px)!important;}
+  .hyra-login-shell{padding:14px!important;}
+  .hyra-login-card{padding:22px 18px!important;}
+  .hyra-login-card h1{font-size:clamp(27px,8vw,34px)!important;letter-spacing:-1px!important;}
+  .hyra-login-description{font-size:12px!important;line-height:1.65!important;}
+  .hyra-login-input-wrap{gap:7px;padding:0 10px!important;}
+  .hyra-login-input-wrap button{font-size:10px!important;}
+}
+@media(max-height:700px){
+  #admin-page:has(.hyra-login-shell){align-items:flex-start!important;}
+  .hyra-login-icon{margin-top:15px!important;}
+  .hyra-login-footer{margin-top:16px!important;}
+}
+
+
+/* HYRASTORE V4.3.7 FIX 3 — Product variant modal scrolling */
+#product-modal{
+  align-items:flex-start!important;
+  justify-content:center!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  padding:14px 0 calc(104px + env(safe-area-inset-bottom))!important;
+  -webkit-overflow-scrolling:touch;
+}
+#product-modal .modal-content{
+  box-sizing:border-box!important;
+  width:min(92vw,500px)!important;
+  max-height:calc(100dvh - 132px - env(safe-area-inset-top))!important;
+  margin:0 auto!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+  scrollbar-width:thin;
+}
+#product-modal #modal-product-variants,
+#product-modal #variant-options{
+  overflow:visible!important;
+  min-height:0;
+}
+#product-modal .variant-option{
+  touch-action:pan-y;
 }
 @media(max-width:600px){
-  .product-card{border-radius:18px!important}
-  .product-card img{height:clamp(126px,34vw,158px)!important}
-  .product-card .info{padding:10px 10px 11px!important}
-  .product-card .info h3{font-size:.84rem!important}
-  .price-container p{font-size:.88rem!important}
-  .add-to-cart-icon-btn{width:34px!important;height:34px!important;flex-basis:34px!important}
+  #product-modal{padding-top:12px!important;padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+  #product-modal .modal-content{
+    width:calc(100vw - 28px)!important;
+    max-height:calc(100dvh - 124px - env(safe-area-inset-top))!important;
+    margin:0 auto!important;
+    padding-bottom:22px!important;
+  }
 }
-@media(prefers-reduced-motion:reduce){.product-card,.product-card img,.top-bar-icon{transition:none!important}}
 
-/* HYRASTORE V4.3.9 — DARK SEARCH PILL RADIUS FIX
-   Keep the dark-mode search input transparent inside the rounded glass shell. */
-body.dark-mode .customer-welcome .customer-search{
-  border-radius:999px!important;
-  overflow:hidden!important;
-  clip-path:inset(0 round 999px);
-  background:rgba(7,27,62,.58)!important;
-  border:1px solid rgba(117,182,241,.34)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 22px rgba(0,7,28,.20)!important;
-}
-body.dark-mode .customer-welcome .customer-search input,
-body.dark-mode .customer-welcome .customer-search input[type="text"],
-body.dark-mode .customer-welcome .customer-search input[type="search"]{
+
+/* HYRASTORE V4.3.7 FIX 4 — Compact checkout feedback */
+#toast{
+  box-sizing:border-box!important;
+  width:max-content!important;
+  max-width:min(86vw,360px)!important;
   min-width:0!important;
+  padding:11px 15px!important;
+  border:1px solid rgba(255,255,255,.14)!important;
+  border-radius:15px!important;
+  font-size:13px!important;
+  font-weight:600!important;
+  line-height:1.4!important;
+  letter-spacing:.01em!important;
+  text-align:center!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  bottom:calc(92px + env(safe-area-inset-bottom))!important;
+  box-shadow:0 10px 28px rgba(20,25,35,.20)!important;
+  z-index:4000!important;
+}
+#toast.show{
+  animation:hyraToastIn .22s ease-out,hyraToastOut .22s ease-in 2.65s forwards!important;
+}
+@keyframes hyraToastIn{
+  from{opacity:0;transform:translate(-50%,10px)}
+  to{opacity:1;transform:translate(-50%,0)}
+}
+@keyframes hyraToastOut{
+  to{opacity:0;transform:translate(-50%,7px)}
+}
+#toast[data-type="success"]{
+  background:rgba(28,38,48,.94)!important;
+  color:#fff!important;
+  border-color:rgba(255,255,255,.16)!important;
+}
+#toast[data-type="error"]{
+  background:rgba(127,29,29,.96)!important;
+  color:#fff!important;
+}
+.checkout-feedback{
+  box-sizing:border-box!important;
   width:100%!important;
-  border:0!important;
-  outline:0!important;
-  border-radius:0!important;
-  background:transparent!important;
-  box-shadow:none!important;
-  color:#f4f7ff!important;
-  -webkit-appearance:none!important;
-  appearance:none!important;
+  padding:10px 12px!important;
+  margin:10px 0 3px!important;
+  border-radius:12px!important;
+  font-size:12.5px!important;
+  line-height:1.4!important;
 }
-body.dark-mode .customer-welcome .customer-search button,
-body.dark-mode .customer-welcome .customer-search #clear-product-search{
-  flex:0 0 34px!important;
-  width:34px!important;
-  height:34px!important;
-  padding:0!important;
-  border:0!important;
-  border-radius:50%!important;
-  background:transparent!important;
-  box-shadow:none!important;
-  color:#e8f1ff!important;
+.checkout-feedback.is-processing{
+  display:flex!important;
+  align-items:center!important;
+  min-height:42px!important;
 }
-body.dark-mode .customer-welcome .customer-search input::placeholder{color:#aebfd8!important;opacity:.9!important}
-
-
-/* HYRASTORE V4.4.0 — HARD CLIP DARK SEARCH PILL
-   Remove inherited rectangular welcome/input surfaces; clip every child to the pill. */
-@media (max-width:600px){
-  body.dark-mode .customer-welcome{
-    background:transparent!important;
-    border:0!important;
-    border-radius:0!important;
-    box-shadow:none!important;
-    outline:0!important;
-  }
-  body.dark-mode .customer-welcome .customer-search{
-    position:relative!important;
-    display:flex!important;
-    align-items:center!important;
-    min-width:0!important;
-    border:1px solid rgba(117,182,241,.34)!important;
-    border-radius:9999px!important;
-    overflow:hidden!important;
-    -webkit-clip-path:inset(0 round 9999px)!important;
-    clip-path:inset(0 round 9999px)!important;
-    isolation:isolate!important;
-    background:rgba(7,27,62,.58)!important;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 22px rgba(0,7,28,.20)!important;
-    outline:0!important;
-  }
-  body.dark-mode .customer-welcome .customer-search::before,
-  body.dark-mode .customer-welcome .customer-search::after{
-    content:none!important;display:none!important;
-  }
-  body.dark-mode .customer-welcome .customer-search input,
-  body.dark-mode .customer-welcome .customer-search input[type="text"],
-  body.dark-mode .customer-welcome .customer-search input[type="search"]{
-    display:block!important;flex:1 1 0!important;min-width:0!important;width:1px!important;
-    height:auto!important;margin:0!important;padding:0!important;
-    border:0!important;border-radius:0!important;outline:0!important;
-    background:transparent!important;background-color:transparent!important;
-    box-shadow:none!important;color:#f4f7ff!important;
-    -webkit-appearance:none!important;appearance:none!important;
-  }
-  body.dark-mode .customer-welcome .customer-search input:focus,
-  body.dark-mode .customer-welcome .customer-search input:active{
-    border:0!important;outline:0!important;background:transparent!important;
-    box-shadow:none!important;
-  }
-  body.dark-mode .customer-welcome .customer-search button,
-  body.dark-mode .customer-welcome .customer-search #clear-product-search{
-    flex:0 0 34px!important;width:34px!important;height:34px!important;
-    margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;
-    outline:0!important;background:transparent!important;background-color:transparent!important;
-    box-shadow:none!important;color:#e8f1ff!important;
-  }
-  body.dark-mode .customer-welcome .customer-search input::placeholder{
-    color:#aebfd8!important;opacity:.9!important;
-  }
+.checkout-spinner{width:13px;height:13px;flex:0 0 13px}
+@media(max-width:480px){
+  #toast{max-width:calc(100vw - 44px)!important;font-size:12.5px!important;padding:10px 13px!important}
 }
-
-/* HYRASTORE V4.4.1 — consistent glass cart + information dialogs in both themes */
-#cart-modal .modal-content,
-#notification-modal .modal-content{
-  background:linear-gradient(145deg,rgba(255,255,255,.66),rgba(255,250,243,.48))!important;
-  color:var(--text-color)!important;
-  border:1px solid rgba(255,255,255,.76)!important;
-  border-radius:26px!important;
-  box-shadow:0 18px 48px rgba(73,55,34,.16),inset 0 1px 0 rgba(255,255,255,.78)!important;
-  backdrop-filter:blur(22px) saturate(145%)!important;
-  -webkit-backdrop-filter:blur(22px) saturate(145%)!important;
-}
-#cart-modal .modal-content h3,
-#notification-modal .modal-content h3,
-#cart-modal .modal-content h4,
-#notification-modal #notification-content h3,
-#notification-modal #notification-content p{color:var(--text-color)!important}
-#cart-modal .modal-content hr,
-#notification-modal #notification-content hr{border:0!important;border-top:1px solid rgba(105,91,72,.24)!important;opacity:1!important}
-#cart-modal .cart-note-field{background:rgba(255,255,255,.30)!important;border-color:rgba(255,255,255,.72)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
-#cart-modal #cart-notes{background:rgba(255,255,255,.48)!important;border-color:rgba(255,255,255,.82)!important}
-#cart-modal .modal-buttons button,
-#notification-modal .modal-buttons button{border-radius:16px!important;min-height:48px!important}
-body.dark-mode #cart-modal .modal-content,
-body.dark-mode #notification-modal .modal-content{
-  background:linear-gradient(145deg,rgba(20,48,83,.76),rgba(7,25,51,.68))!important;
-  color:#edf4ff!important;
-  border-color:rgba(143,195,245,.30)!important;
-  box-shadow:0 18px 48px rgba(0,7,22,.40),inset 0 1px 0 rgba(225,241,255,.14)!important;
-  backdrop-filter:blur(22px) saturate(145%)!important;
-  -webkit-backdrop-filter:blur(22px) saturate(145%)!important;
-}
-body.dark-mode #cart-modal .modal-content h3,
-body.dark-mode #notification-modal .modal-content h3,
-body.dark-mode #cart-modal .modal-content h4,
-body.dark-mode #notification-modal #notification-content h3,
-body.dark-mode #notification-modal #notification-content p,
-body.dark-mode #cart-modal .modal-content label{color:#edf4ff!important}
-body.dark-mode #cart-modal .modal-content hr,
-body.dark-mode #notification-modal #notification-content hr{border-top-color:rgba(190,218,248,.25)!important}
-body.dark-mode #cart-modal .cart-note-field{background:rgba(5,19,39,.34)!important;border-color:rgba(143,195,245,.24)!important}
-body.dark-mode #cart-modal #cart-notes{background:rgba(5,20,42,.38)!important;border-color:rgba(143,195,245,.28)!important;color:#edf4ff!important}
-body.dark-mode #cart-modal #cart-notes::placeholder{color:#aebfd8!important}
-body.dark-mode #cart-modal .cart-note-heading label small{background:rgba(142,190,238,.15)!important;color:#c7d9ee!important}
-body.dark-mode #cart-modal .cart-note-hint{color:#b9cce2!important}
-body.dark-mode #cart-modal .modal-buttons .btn-secondary,
-body.dark-mode #notification-modal .modal-buttons .btn-secondary{background:rgba(7,22,43,.40)!important;border-color:rgba(143,195,245,.28)!important;color:#edf4ff!important}
-body.dark-mode #cart-modal .modal-buttons .btn-primary{box-shadow:0 8px 22px rgba(226,145,44,.20)!important}
-@media(max-width:600px){
-  #cart-modal .modal-content,#notification-modal .modal-content{border-radius:24px!important;padding:20px!important}
-  #cart-modal .modal-buttons button,#notification-modal .modal-buttons button{min-height:46px!important}
-}
-
-/* HYRASTORE V4.4.2 — native glass admin sign-in, consistent in light/dark themes */
-.hyra-login-overlay{position:fixed;inset:0;z-index:100500;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(38,31,23,.30);backdrop-filter:blur(13px) saturate(125%);-webkit-backdrop-filter:blur(13px) saturate(125%);opacity:1;transition:opacity .16s ease}
-.hyra-login-overlay.is-closing{opacity:0;pointer-events:none}
-.hyra-login-glass{width:min(100%,430px);padding:27px 24px 22px;border-radius:28px;color:#292720;background:linear-gradient(145deg,rgba(255,255,255,.76),rgba(255,249,239,.55));border:1px solid rgba(255,255,255,.78);box-shadow:0 22px 65px rgba(54,39,20,.22),inset 0 1px 0 rgba(255,255,255,.88);backdrop-filter:blur(24px) saturate(155%);-webkit-backdrop-filter:blur(24px) saturate(155%);animation:hyraLoginIn .22s ease-out}
-.hyra-login-mark{width:54px;height:54px;display:grid;place-items:center;border-radius:18px;background:rgba(231,143,35,.14);border:1px solid rgba(231,143,35,.22);color:#d9821d;margin-bottom:17px}
-.hyra-login-mark svg,.hyra-password-toggle svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.hyra-login-eyebrow{margin:0 0 6px!important;font-size:.68rem!important;font-weight:700!important;letter-spacing:.16em;color:#b57931!important}
-.hyra-login-glass h2{margin:0 0 7px!important;font-size:1.55rem!important;font-weight:700!important;color:inherit!important}
-.hyra-login-desc{margin:0 0 22px!important;font-size:.88rem!important;line-height:1.5;color:rgba(55,49,40,.70)!important}
-.hyra-login-form label{display:block;margin:0 0 8px;font-size:.82rem;font-weight:650;color:inherit}
-.hyra-password-field{height:54px;display:flex;align-items:center;gap:8px;padding:0 13px 0 15px;border-radius:16px;background:rgba(255,255,255,.53);border:1px solid rgba(255,255,255,.82);box-shadow:inset 0 1px 4px rgba(75,55,29,.05);transition:border-color .18s,box-shadow .18s}
-.hyra-password-field:focus-within{border-color:rgba(218,137,37,.75);box-shadow:0 0 0 3px rgba(218,137,37,.13)}
-.hyra-password-field input{flex:1;min-width:0;height:100%;padding:0!important;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;color:inherit!important;font:inherit!important;font-size:1rem!important}
-.hyra-password-field input::placeholder{color:rgba(80,75,67,.48)}
-.hyra-password-toggle{width:38px;height:38px;display:grid;place-items:center;border:0;border-radius:12px;background:rgba(255,255,255,.38);color:inherit}
-.hyra-password-toggle svg{width:21px;height:21px}
-.hyra-login-error{min-height:18px;margin:7px 0 4px!important;color:#c3483d!important;font-size:.76rem!important}
-.hyra-login-actions{display:flex;gap:10px;margin-top:12px}
-.hyra-login-actions button{min-height:48px;flex:1;border-radius:15px;font:inherit;font-weight:700;cursor:pointer;transition:transform .16s,filter .16s}
-.hyra-login-cancel{background:rgba(255,255,255,.42);border:1px solid rgba(160,135,100,.24);color:inherit}
-.hyra-login-submit{background:linear-gradient(135deg,#f0a43d,#df831d);border:1px solid rgba(255,255,255,.35);color:#fff;box-shadow:0 7px 18px rgba(208,126,27,.22)}
-.hyra-login-actions button:active{transform:scale(.98)}
-body.dark-mode .hyra-login-overlay{background:rgba(0,8,19,.48)}
-body.dark-mode .hyra-login-glass{color:#edf4ff;background:linear-gradient(145deg,rgba(24,48,76,.84),rgba(7,22,43,.76));border-color:rgba(188,218,250,.25);box-shadow:0 22px 65px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.14)}
-body.dark-mode .hyra-login-mark{background:rgba(65,157,225,.17);border-color:rgba(135,195,245,.22);color:#8bcaff}
-body.dark-mode .hyra-login-eyebrow{color:#8fc8f5!important}
-body.dark-mode .hyra-login-desc{color:rgba(229,239,251,.72)!important}
-body.dark-mode .hyra-password-field{background:rgba(3,16,34,.48);border-color:rgba(177,210,245,.22);box-shadow:inset 0 1px 5px rgba(0,0,0,.15)}
-body.dark-mode .hyra-password-field:focus-within{border-color:rgba(110,184,245,.72);box-shadow:0 0 0 3px rgba(73,153,220,.16)}
-body.dark-mode .hyra-password-field input::placeholder{color:rgba(220,232,247,.45)}
-body.dark-mode .hyra-password-toggle{background:rgba(255,255,255,.08);color:#dcecff}
-body.dark-mode .hyra-login-cancel{background:rgba(255,255,255,.07);border-color:rgba(210,230,255,.18);color:#e7f1fc}
-body.dark-mode .hyra-login-submit{background:linear-gradient(135deg,#4d9bd7,#2468a8);color:#fff;box-shadow:0 7px 20px rgba(20,92,155,.30)}
-@keyframes hyraLoginIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
-@media(max-width:420px){.hyra-login-glass{padding:23px 19px 19px;border-radius:24px}.hyra-login-mark{width:49px;height:49px}}
-@media(prefers-reduced-motion:reduce){.hyra-login-overlay,.hyra-login-glass{animation:none;transition:none}}
-
-
-/* ================= HYRASTORE V4.4.3 — DISPLAY-SYNCED MOTION + BEST SELLERS ================= */
-html{scroll-behavior:smooth!important;scroll-padding-top:14px}
-body{-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
-/* Native CSS transitions/animations are composited on the display refresh cycle (60/90/120Hz as supported). */
-.product-card{
-  transition:transform .19s cubic-bezier(.2,.75,.25,1),box-shadow .19s ease,border-color .19s ease!important;
-  animation:hyraProductEnter .22s cubic-bezier(.2,.75,.25,1) both!important;
-  transform:translateZ(0);
-}
-@keyframes hyraProductEnter{from{opacity:.72;transform:translate3d(0,7px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
-@media(hover:hover) and (pointer:fine){
-  .product-card:hover{transform:translate3d(0,-2px,0)!important}
-  .category-item:hover .icon{transform:translate3d(0,-2px,0) scale(1.025)!important}
-}
-@media(hover:none){
-  .product-card:active{transform:scale(.988)!important}
-  .category-item:active .icon{transform:scale(.97)!important}
-}
-.product-card .add-to-cart-icon-btn,
-.bottom-nav .nav-item,
-.category-item .icon,
-.customer-search,
-.customer-search button,
-.top-bar-icon{
-  transition:transform .18s cubic-bezier(.2,.75,.25,1),background-color .18s ease,color .18s ease,box-shadow .18s ease,border-color .18s ease!important;
-}
-.add-to-cart-icon-btn:active,.bottom-nav .nav-item:active{transform:scale(.95)!important}
-.modal-content{animation:hyraPanelEnter .2s cubic-bezier(.2,.75,.25,1) both!important}
-@keyframes hyraPanelEnter{from{opacity:.6;transform:translate3d(0,8px,0) scale(.995)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
-#notification-slider{will-change:transform}
-#product-list,#best-sellers-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,2vw,14px)}
-#best-sellers-section{margin-top:8px;margin-bottom:22px}
-#best-sellers-section[hidden]{display:none!important}
-#best-sellers-section .products-heading{margin-bottom:12px}
-#best-sellers-section .product-card{min-width:0}
-#best-sellers-list .product-card .product-image-badge{background:rgba(18,35,57,.78)!important;color:#fff!important;font-size:.62rem!important;letter-spacing:.25px!important}
-#best-sellers-list .best-seller-qty{position:absolute;right:8px;bottom:8px;z-index:2;padding:4px 7px;border-radius:999px;background:rgba(255,255,255,.88);color:#283447;font-size:.62rem;font-weight:800;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-#best-sellers-list .product-image-wrap{position:relative;overflow:hidden}
-.best-seller-count{font-size:.72rem!important;font-weight:800!important;letter-spacing:.5px}
-.hyra-admin-loading{margin:18px 0;padding:18px 20px;border:1px solid var(--glass-border);border-radius:18px;background:var(--glass-bg);color:var(--text-color);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-@media(min-width:640px){#best-sellers-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(min-width:900px){#best-sellers-list{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:480px){#best-sellers-list{gap:10px}#best-sellers-list .product-card .info{padding:9px!important}}
 @media(prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto!important}
-  .product-card,.product-card .add-to-cart-icon-btn,.bottom-nav .nav-item,.category-item .icon,.customer-search,.customer-search button,.top-bar-icon,.modal-content{animation:none!important;transition:none!important}
+  #toast.show{animation:none!important;opacity:1!important}
 }
 
-/* Small interaction polish for category and admin controls without animating layout. */
-#category-icons-container{scroll-behavior:smooth;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
-#admin-tabs{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
-#admin-tabs .admin-tab,#admin-page button,#admin-form-modal button{
-  transition:transform .16s ease,background-color .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease!important;
+
+/* HYRASTORE FIX 6 — Safe background checkout status */
+.qris-save-status{
+  margin:12px auto 14px!important;
+  max-width:520px;
+  padding:10px 13px!important;
+  border-radius:12px;
+  border:1px solid rgba(190,145,75,.28);
+  background:rgba(245,225,190,.30);
+  color:inherit;
+  font-size:12.5px!important;
+  line-height:1.45!important;
+  text-align:center;
 }
-#admin-tabs .admin-tab:active,#admin-page button:active,#admin-form-modal button:active{transform:scale(.985)}
-#admin-page input,#admin-page textarea,#admin-page select,#admin-form-modal input,#admin-form-modal textarea,#admin-form-modal select{
-  transition:border-color .16s ease,box-shadow .16s ease,background-color .16s ease!important;
-}
-@media(prefers-reduced-motion:reduce){#category-icons-container{scroll-behavior:auto!important}}
+.qris-save-status[data-state="pending"]{border-color:rgba(190,145,75,.35)}
+.qris-save-status[data-state="success"]{border-color:rgba(35,145,95,.35);background:rgba(35,145,95,.09)}
+.qris-save-status[data-state="error"]{border-color:rgba(190,65,65,.38);background:rgba(190,65,65,.08)}
+#send-proof-btn:disabled{opacity:.48!important;cursor:not-allowed!important;filter:grayscale(.25)}

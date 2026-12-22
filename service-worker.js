@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hyrastore-pwa-v4-4-3-performance';
+const CACHE_NAME = 'hyrastore-pwa-v4-2-3';
 const APP_SHELL = [
   './',
   './index.html',

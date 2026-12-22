@@ -24,16 +24,53 @@ document.addEventListener('DOMContentLoaded', () => {
     // ===================================================================
 
     let allProducts = [], allCategories = [], notifications = [], cart = [], currentProduct = null, allHistory = [];
+    let adminHistoryPromise = null;
+    let adminHistoryLoaded = false;
+
+    // Preload admin history after the storefront catalog is rendered.
+    // A single shared promise prevents duplicate getHistory requests when
+    // the admin opens while the background request is still in flight.
+    async function preloadAdminHistory(force = false) {
+        if (adminHistoryLoaded && !force) return allHistory;
+        if (adminHistoryPromise && !force) return adminHistoryPromise;
+
+        adminHistoryPromise = (async () => {
+            const startedAt = performance.now();
+            const response = await fetch(`${CONFIG.SCRIPT_URL}?action=getHistory`);
+            if (!response.ok) throw new Error(`Gagal mengambil riwayat admin (${response.status})`);
+            const data = await response.json();
+            if (!Array.isArray(data)) throw new Error('Format riwayat admin tidak sesuai');
+            allHistory = data;
+            adminHistoryLoaded = true;
+            console.info(`[HYRA performance] Prefetch riwayat admin: ${Math.round(performance.now() - startedAt)} ms`);
+            if (adminPage.style.display !== 'none' && document.getElementById('admin-content')) {
+                renderAdminDashboard();
+                renderAdminOrders();
+            }
+            return allHistory;
+        })();
+
+        try {
+            return await adminHistoryPromise;
+        } catch (error) {
+            adminHistoryLoaded = false;
+            throw error;
+        } finally {
+            adminHistoryPromise = null;
+        }
+    }
+
     let activeCategory = '__all__';
     let productSearchQuery = '';
-    let historyLoaded = false;
-    let historyFetchPromise = null;
-    let searchRenderTimer = null;
-    const BESTSELLER_CACHE_KEY = 'hyrastore_best_sellers_v1';
-    let bestSellerRows = [];
     let lastOrderForProof = null; // Variabel untuk menyimpan pesanan terakhir
     let checkoutBusy = false;
     let checkoutToastTimer = null;
+    // Warm the QRIS image during page startup so opening the payment modal
+    // does not begin the image download after the order has been saved.
+    const qrisImageWarmup = new Image();
+    qrisImageWarmup.decoding = 'async';
+    qrisImageWarmup.src = CONFIG.QRIS_IMAGE_URL;
+
     try { cart = JSON.parse(localStorage.getItem('hyra_cart') || '[]'); } catch (_) { cart = []; }
     try { if (localStorage.getItem('hyra_theme') === 'dark') document.body.classList.add('dark-mode'); } catch (_) {}
     function persistCart() { try { localStorage.setItem('hyra_cart', JSON.stringify(cart)); } catch (_) {} }
@@ -74,101 +111,6 @@ document.addEventListener('DOMContentLoaded', () => {
         try { sessionStorage.setItem('initialData', serialized); } catch (_) {}
     }
 
-    function signalAppReady() {
-        // Release the splash as soon as cached content or the first skeleton is on screen.
-        document.dispatchEvent(new Event('hyra:ui-ready'));
-    }
-
-    function normalizeProductName(value) {
-        return String(value || '').trim().toLocaleLowerCase('id-ID').replace(/\s+/g, ' ');
-    }
-
-    function calculateBestSellerRows(history) {
-        const totals = new Map();
-        (Array.isArray(history) ? history : []).forEach(row => {
-            const name = String(row?.NamaProduk || '').trim();
-            const qty = Number(row?.Qty) || 0;
-            if (!name || qty <= 0) return;
-            totals.set(name, (totals.get(name) || 0) + qty);
-        });
-        return [...totals.entries()]
-            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'id-ID'))
-            .slice(0, 4);
-    }
-
-    function writeBestSellerCache(rows) {
-        try {
-            localStorage.setItem(BESTSELLER_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), items: rows }));
-        } catch (_) {}
-    }
-
-    function readBestSellerCache() {
-        try {
-            const saved = JSON.parse(localStorage.getItem(BESTSELLER_CACHE_KEY) || 'null');
-            return Array.isArray(saved?.items) ? saved.items : [];
-        } catch (_) { return []; }
-    }
-
-    function renderBestSellers(rows = bestSellerRows) {
-        const section = document.getElementById('best-sellers-section');
-        const list = document.getElementById('best-sellers-list');
-        if (!section || !list) return;
-        const shouldShow = activeCategory === '__all__' && !productSearchQuery.trim();
-        if (!shouldShow) { section.hidden = true; return; }
-
-        const matched = (Array.isArray(rows) ? rows : []).map(([name, qty]) => {
-            const key = normalizeProductName(name);
-            const product = allProducts.find(item => normalizeProductName(item.Nama) === key);
-            return product ? { product, qty: Number(qty) || 0 } : null;
-        }).filter(Boolean).slice(0, 4);
-
-        if (!matched.length) { section.hidden = true; list.replaceChildren(); return; }
-        const fragment = document.createDocumentFragment();
-        matched.forEach(({ product, qty }, index) => {
-            const card = createProductCard(product, { badgeLabel: `BEST SELLER #${index + 1}`, salesQty: qty });
-            fragment.appendChild(card);
-        });
-        list.replaceChildren(fragment);
-        section.hidden = false;
-    }
-
-    function loadSalesHistory(force = false) {
-        if (historyFetchPromise) return historyFetchPromise;
-        if (!force && historyLoaded) return Promise.resolve(allHistory);
-        const pending = (async () => {
-            const response = await fetch(`${CONFIG.SCRIPT_URL}?action=getHistory&_=${Date.now()}`, { cache: 'no-store' });
-            if (!response.ok) throw new Error(`Server riwayat merespons ${response.status}`);
-            const data = await response.json();
-            if (!Array.isArray(data)) throw new Error('Format data riwayat tidak sesuai');
-            allHistory = data;
-            historyLoaded = true;
-            bestSellerRows = calculateBestSellerRows(data);
-            writeBestSellerCache(bestSellerRows);
-            renderBestSellers(bestSellerRows);
-            return data;
-        })();
-        historyFetchPromise = pending;
-        pending.then(
-            () => { if (historyFetchPromise === pending) historyFetchPromise = null; },
-            () => { if (historyFetchPromise === pending) historyFetchPromise = null; }
-        );
-        return pending;
-    }
-
-    function scheduleSalesHistoryPrefetch() {
-        // Sales history is fetched after the storefront is already interactive.
-        const cachedRows = readBestSellerCache();
-        if (cachedRows.length) {
-            bestSellerRows = cachedRows;
-            renderBestSellers(bestSellerRows);
-        }
-        const start = () => loadSalesHistory().catch(error => {
-            console.warn('Riwayat penjualan belum dapat diperbarui; memakai data best seller terakhir:', error);
-        });
-        if ('requestIdleCallback' in window) window.requestIdleCallback(start, { timeout: 1600 });
-        else window.setTimeout(start, 350);
-    }
-
     function applyInitialData(data, preserveCategory = false) {
         if (!data || typeof data !== 'object') return;
         allProducts = Array.isArray(data.products) ? data.products : [];
@@ -186,21 +128,27 @@ document.addEventListener('DOMContentLoaded', () => {
         renderProducts(activeCategory, productSearchQuery);
         setupNotificationSlider();
         setupStickyCategories();
+
+        // Storefront is now usable; warm admin data in the background so
+        // the first successful admin login does not start from an empty tab.
+        preloadAdminHistory().catch(error => {
+            console.warn('Prefetch riwayat admin gagal; data akan dicoba lagi saat diperlukan.', error);
+        });
     }
 
     async function initializeApp() {
         renderStaticIcons();
         updateHeaderImage();
         if (!allProducts.length) renderSkeletonLoader();
-        signalAppReady();
 
         try {
-            const response = await fetch(`${CONFIG.SCRIPT_URL}?action=getInitialData`, { cache: 'no-store' });
+            const catalogRequestStartedAt = performance.now();
+            const response = await fetch(`${CONFIG.SCRIPT_URL}?action=getInitialData`);
             if (!response.ok) throw new Error(`Server error: ${response.status}`);
             const initialData = await response.json();
+            console.info(`[HYRA performance] Katalog: ${Math.round(performance.now() - catalogRequestStartedAt)} ms (request + JSON)`);
             applyInitialData(initialData);
             writeProductCache(initialData);
-            scheduleSalesHistoryPrefetch();
         } catch (error) {
             console.error('Error initializing app:', error);
             if (!allProducts.length) {
@@ -216,10 +164,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (cachedData && Array.isArray(cachedData.products)) {
             // Render immediately from the last successful visit, without waiting for Sheets.
             applyInitialData(cachedData);
-            bestSellerRows = readBestSellerCache();
-            renderBestSellers(bestSellerRows);
-            signalAppReady();
-            scheduleSalesHistoryPrefetch();
             initializeAppWithoutLoader();
         } else {
             initializeApp();
@@ -228,9 +172,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function initializeAppWithoutLoader() {
         try {
+            const refreshStartedAt = performance.now();
             const response = await fetch(`${CONFIG.SCRIPT_URL}?action=getInitialData`);
             if (!response.ok) return;
             const freshData = await response.json();
+            console.info(`[HYRA performance] Refresh katalog: ${Math.round(performance.now() - refreshStartedAt)} ms`);
             const freshSerialized = JSON.stringify(freshData);
             let cachedSerialized = '';
             try { cachedSerialized = localStorage.getItem(PRODUCT_CACHE_KEY) || ''; } catch (_) {}
@@ -354,40 +300,10 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('admin-icon-container').innerHTML = adminSvg;
         document.getElementById('theme-toggle').innerHTML = document.body.classList.contains('dark-mode') ? sunSvg : moonSvg; document.getElementById('home-btn').querySelector('.icon').innerHTML = navIcons.home; document.getElementById('cart-btn').querySelector('.icon').innerHTML = navIcons.cart; document.getElementById('notif-btn').querySelector('.icon').innerHTML = navIcons.info; }
     function renderSkeletonLoader() { productList.innerHTML = ''; for (let i = 0; i < 6; i++) { const skeletonCard = document.createElement('div'); skeletonCard.className = 'skeleton-card'; skeletonCard.innerHTML = `<div class="skeleton-img"></div><div class="skeleton-text"></div><div class="skeleton-text" style="width: 60%;"></div>`; productList.appendChild(skeletonCard); } }
-    function createProductCard(product, options = {}) {
-        const card = document.createElement('div');
-        card.className = 'product-card';
-        const productId = `${product.Nama}-${product.Kategori}`.replace(/\s+/g, '-');
-        card.dataset.productId = productId;
-        const safeName = String(product.Nama || 'Produk').replace(/[&<>\"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));
-        const safeCategory = String(product.Kategori || '').replace(/[&<>\"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));
-        const price = Number(product.Harga) || 0;
-        const badgeLabel = options.badgeLabel || 'Favorit';
-        const safeBadge = String(badgeLabel).replace(/[&<>\"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));
-        const salesMeta = options.salesQty ? `<span class="best-seller-qty">${Number(options.salesQty).toLocaleString('id-ID')} terjual</span>` : '';
-        card.innerHTML = `<div class="product-image-wrap"><img src="${product.Gambar || ''}" alt="${safeName}" loading="lazy" decoding="async" onerror="this.src='https://placehold.co/600x450/f3f1ed/777?text=HYRASTORE'"><span class="product-image-badge">${safeBadge}</span>${salesMeta}</div><div class="info"><span class="product-category-label">${safeCategory}</span><h3>${safeName}</h3><div class="price-container"><div><small>Harga</small><p>Rp ${price.toLocaleString('id-ID')}</p></div><button class="add-to-cart-icon-btn" data-product-id="${productId}" aria-label="Tambah ${safeName} ke keranjang">+</button></div></div>`;
-        const addButton = card.querySelector('.add-to-cart-icon-btn');
-        const addOrOpen = (event, fromButton = false) => {
-            if (event) { event.preventDefault(); if (fromButton) event.stopPropagation(); }
-            const hasVariations = product.Variasi && String(product.Variasi).split(',').some(v => v.trim() !== '');
-            if (hasVariations) openProductModal(product);
-            else {
-                addProductToCart(product);
-                triggerFlyToCartAnimation(card.querySelector('.product-image-wrap img'));
-                showCartFeedback(product.Nama);
-            }
-        };
-        addButton.addEventListener('click', event => addOrOpen(event, true));
-        card.addEventListener('click', event => {
-            if (event.target.closest('.add-to-cart-icon-btn')) return;
-            addOrOpen(event, false);
-        });
-        return card;
-    }
-
     function renderProducts(category = activeCategory, searchTerm = productSearchQuery) {
         activeCategory = category || '__all__';
         productSearchQuery = String(searchTerm || '');
+        productList.innerHTML = '';
         const query = productSearchQuery.trim().toLocaleLowerCase('id-ID');
         const filtered = allProducts.filter(p => {
             const inCategory = activeCategory === '__all__' || p.Kategori === activeCategory;
@@ -396,14 +312,41 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         const countLabel = document.getElementById('product-count-label');
         if (countLabel) countLabel.textContent = `${filtered.length} produk`;
-        renderBestSellers(bestSellerRows);
         if (filtered.length === 0) {
             productList.innerHTML = `<div class="empty-products"><span>⌕</span><strong>${query ? 'Produk tidak ditemukan' : 'Belum ada produk'}</strong><p>${query ? 'Coba kata kunci lain atau pilih kategori berbeda.' : 'Produk untuk kategori ini belum tersedia.'}</p></div>`;
             return;
         }
-        const fragment = document.createDocumentFragment();
-        filtered.forEach(product => fragment.appendChild(createProductCard(product)));
-        productList.replaceChildren(fragment);
+        filtered.forEach(product => {
+            const card = document.createElement('div');
+            card.className = 'product-card';
+            const productId = `${product.Nama}-${product.Kategori}`.replace(/\\s+/g, '-');
+            card.dataset.productId = productId;
+            const safeName = String(product.Nama || 'Produk').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+            const safeCategory = String(product.Kategori || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+            const price = Number(product.Harga) || 0;
+            card.innerHTML = `<div class="product-image-wrap"><img src="${product.Gambar || ''}" alt="${safeName}" loading="lazy" onerror="this.src='https://placehold.co/600x450/f3f1ed/777?text=HYRASTORE'"><span class="product-image-badge">Favorit</span></div><div class="info"><span class="product-category-label">${safeCategory}</span><h3>${safeName}</h3><div class="price-container"><div><small>Harga</small><p>Rp ${price.toLocaleString('id-ID')}</p></div><button class="add-to-cart-icon-btn" data-product-id="${productId}" aria-label="Tambah ${safeName} ke keranjang">+</button></div></div>`;
+            // Tombol + memakai listener langsung agar tidak bergantung pada event delegation.
+            const addButton = card.querySelector('.add-to-cart-icon-btn');
+            addButton.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const hasVariations = product.Variasi && String(product.Variasi).split(',').filter(v => v.trim() !== '').length > 0;
+                if (hasVariations) {
+                    openProductModal(product);
+                } else {
+                    addProductToCart(product);
+                    triggerFlyToCartAnimation(card.querySelector('.product-image-wrap img'));
+                    showCartFeedback(product.Nama);
+                }
+            });
+            card.addEventListener('click', (e) => {
+                if (e.target.closest('.add-to-cart-icon-btn')) return;
+                const hasVariations = product.Variasi && String(product.Variasi).split(',').filter(v => v.trim() !== '').length > 0;
+                if (hasVariations) { openProductModal(product); }
+                else { addProductToCart(product); triggerFlyToCartAnimation(card.querySelector('.product-image-wrap img')); showCartFeedback(product.Nama); }
+            });
+            productList.appendChild(card);
+        });
     }
         function updateHeaderImage() { if (CONFIG.HEADER_IMAGE_URL) { storeHeader.style.backgroundImage = `url('${CONFIG.HEADER_IMAGE_URL}')`; } }
     function openProductModal(product) {
@@ -523,7 +466,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        if (closeButton) closeButton.disabled = isBusy;
+        if (closeButton) closeButton.disabled = false;
         if (notesField) notesField.disabled = isBusy;
         document.querySelectorAll('#cart-items-list .qty-btn').forEach(button => {
             button.disabled = isBusy;
@@ -534,6 +477,7 @@ document.addEventListener('DOMContentLoaded', () => {
     async function saveCheckoutTransaction(data) {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 25000);
+        const transactionStartedAt = performance.now();
         try {
             const response = await fetch(CONFIG.SCRIPT_URL, {
                 method: 'POST',
@@ -550,6 +494,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!result || result.status !== 'success') {
                 throw new Error(result?.message || 'Server belum mengonfirmasi penyimpanan pesanan.');
             }
+            console.info(`[HYRA performance] Simpan pesanan: ${Math.round(performance.now() - transactionStartedAt)} ms (request + response)`);
             return result;
         } catch (error) {
             if (error.name === 'AbortError') {
@@ -613,11 +558,11 @@ document.addEventListener('DOMContentLoaded', () => {
             clearCartAfterCheckout();
             document.getElementById('cart-modal').style.display = 'none';
             clearCheckoutFeedback();
-            showCheckoutToast('Pesanan berhasil dicatat. Lanjutkan pengiriman pesan di WhatsApp.');
+            showCheckoutToast('Pesanan berhasil dicatat · lanjutkan di WhatsApp.');
         } catch (error) {
             console.error('Gagal mengonfirmasi pencatatan pesanan WhatsApp:', error);
             showCheckoutFeedback(`${error.message} Keranjang tidak dikosongkan. Jangan kirim pesanan ulang sebelum memeriksa statusnya dengan admin.`, 'error');
-            showCheckoutToast('Status pencatatan belum dapat dipastikan.', 'error');
+            showCheckoutToast('Status pesanan belum terkonfirmasi.', 'error');
         } finally {
             setCheckoutBusy(false);
         }
@@ -632,27 +577,50 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        setCheckoutBusy(true, 'order-qris-btn');
-        showCheckoutFeedback('Menyiapkan QRIS dan mencatat pesanan ke sistem...', 'processing');
+        // Show QRIS immediately; the database request continues asynchronously.
+        // Cart data is retained until Apps Script explicitly confirms success.
         const spreadsheetNotes = `Pembayaran via QRIS. Catatan Pembeli: ${snapshot.notes || '-'}`;
+        lastOrderForProof = {
+            items: snapshot.items.map(item => ({ ...item })),
+            notes: snapshot.notes,
+            total: snapshot.total
+        };
+
+        const qrisElement = document.getElementById('qris-image');
+        if (qrisElement && qrisElement.src !== CONFIG.QRIS_IMAGE_URL) {
+            qrisElement.src = CONFIG.QRIS_IMAGE_URL;
+        }
+        document.getElementById('qris-total').textContent = `Rp ${snapshot.total.toLocaleString('id-ID')}`;
+        const qrisStatus = document.getElementById('qris-save-status');
+        const proofButton = document.getElementById('send-proof-btn');
+        if (qrisStatus) {
+            qrisStatus.textContent = 'Pesanan sedang dicatat ke sistem toko. Mohon tunggu konfirmasi sebelum mengirim bukti pembayaran.';
+            qrisStatus.dataset.state = 'pending';
+        }
+        if (proofButton) proofButton.disabled = true;
+        document.getElementById('qris-modal').style.display = 'flex';
+        document.getElementById('cart-modal').style.display = 'none';
+
+        setCheckoutBusy(true, 'order-qris-btn');
+        showCheckoutToast('QRIS dibuka · pesanan sedang dicatat.');
+
         try {
             await saveCheckoutTransaction({ items: snapshot.items, catatan: spreadsheetNotes });
-
-            lastOrderForProof = {
-                items: snapshot.items.map(item => ({ ...item })),
-                notes: snapshot.notes,
-                total: snapshot.total
-            };
-
-            document.getElementById('qris-image').src = CONFIG.QRIS_IMAGE_URL;
-            document.getElementById('qris-total').textContent = `Rp ${snapshot.total.toLocaleString('id-ID')}`;
             clearCartAfterCheckout();
-            document.getElementById('cart-modal').style.display = 'none';
-            clearCheckoutFeedback();
-            document.getElementById('qris-modal').style.display = 'flex';
+            if (qrisStatus) {
+                qrisStatus.textContent = 'Pesanan berhasil dicatat. Silakan lanjutkan pembayaran dan kirim bukti transfer.';
+                qrisStatus.dataset.state = 'success';
+            }
+            if (proofButton) proofButton.disabled = false;
+            showCheckoutToast('Pesanan berhasil dicatat.');
         } catch (error) {
             console.error('Gagal mengonfirmasi pencatatan pesanan QRIS:', error);
-            showCheckoutFeedback(`${error.message} Keranjang tetap tersimpan. Periksa status ke admin sebelum mencoba kembali.`, 'error');
+            if (qrisStatus) {
+                qrisStatus.textContent = 'Pencatatan belum terkonfirmasi. Keranjang tetap tersimpan. Hubungi admin sebelum mencoba mengirim ulang.';
+                qrisStatus.dataset.state = 'error';
+            }
+            if (proofButton) proofButton.disabled = true;
+            showCheckoutToast('Pesanan belum terkonfirmasi.', 'error');
         } finally {
             setCheckoutBusy(false);
         }
@@ -880,55 +848,82 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const adminFormModal = document.getElementById('admin-form-modal');
-    function requestAdminPassword() {
-        return new Promise(resolve => {
-            const overlay = document.createElement('div');
-            overlay.className = 'hyra-login-overlay';
-            overlay.innerHTML = `
-              <section class="hyra-login-glass" role="dialog" aria-modal="true" aria-labelledby="hyra-login-title">
-                <div class="hyra-login-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.2c0 4.7 3.2 8.1 7.5 9.8 4.3-1.7 7.5-5.1 7.5-9.8V6L12 3Z"/><path d="m9 12 2 2 4-4"/></svg></div>
-                <p class="hyra-login-eyebrow">HYRASTORE • SECURE ACCESS</p>
-                <h2 id="hyra-login-title">Login Admin</h2>
-                <p class="hyra-login-desc">Masukkan kata sandi untuk mengelola toko.</p>
-                <form class="hyra-login-form">
-                  <label for="hyra-admin-password">Kata sandi admin</label>
-                  <div class="hyra-password-field"><input id="hyra-admin-password" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi" required><button type="button" class="hyra-password-toggle" aria-label="Tampilkan kata sandi"><svg viewBox="0 0 24 24"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></svg></button></div>
-                  <p class="hyra-login-error" role="alert" aria-live="polite"></p>
-                  <div class="hyra-login-actions"><button type="button" class="hyra-login-cancel">Batal</button><button type="submit" class="hyra-login-submit">Masuk <span aria-hidden="true">→</span></button></div>
-                </form>
-              </section>`;
-            document.body.appendChild(overlay);
-            const form = overlay.querySelector('form');
-            const input = overlay.querySelector('input');
-            const error = overlay.querySelector('.hyra-login-error');
-            let settled = false;
-            const finish = value => { if (settled) return; settled = true; overlay.classList.add('is-closing'); setTimeout(() => overlay.remove(), 160); resolve(value); };
-            overlay.querySelector('.hyra-login-cancel').addEventListener('click', () => finish(null));
-            overlay.querySelector('.hyra-password-toggle').addEventListener('click', e => {
-                const visible = input.type === 'password'; input.type = visible ? 'text' : 'password';
-                e.currentTarget.setAttribute('aria-label', visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
-            });
-            form.addEventListener('submit', e => { e.preventDefault(); if (!input.value.trim()) { error.textContent = 'Kata sandi wajib diisi.'; return; } if (input.value !== CONFIG.ADMIN_PASSWORD) { error.textContent = 'Kata sandi tidak sesuai. Coba lagi.'; input.value = ''; input.focus(); return; } finish(input.value); });
-            overlay.addEventListener('click', e => { if (e.target === overlay) finish(null); });
-            const onKey = e => { if (e.key === 'Escape' && !settled) { document.removeEventListener('keydown', onKey); finish(null); } };
-            document.addEventListener('keydown', onKey);
-            form.addEventListener('submit', () => document.removeEventListener('keydown', onKey), { once: true });
-            requestAnimationFrame(() => input.focus());
-        });
-    }
     async function showAdminPanel() {
-        const password = await requestAdminPassword();
-        if (password !== CONFIG.ADMIN_PASSWORD) return;
         mainContent.style.display = 'none';
         adminPage.style.display = 'block';
-        adminPage.innerHTML = '<div class="hyra-admin-loading">Membuka dashboard admin…</div>';
-        try {
-            // Home prefetch usually completes this before login. Reuse it instead of refetching.
-            if (!historyLoaded) await loadSalesHistory();
-            if (adminPage.style.display !== 'none') renderAdminPage();
-        } catch (e) {
-            adminPage.innerHTML = '<div class="hyra-admin-loading">Riwayat belum dapat dimuat. Periksa koneksi, lalu tekan Refresh.</div>';
-        }
+        document.body.classList.add('hyra-admin-login-active');
+        adminPage.innerHTML = `
+          <section class="hyra-login-shell">
+            <div class="hyra-login-glow hyra-login-glow-one"></div>
+            <div class="hyra-login-glow hyra-login-glow-two"></div>
+            <div class="hyra-login-card">
+              <div class="hyra-login-brand">
+                <div class="hyra-login-mark"><img src="assets/pwa/hyra-mascot-logo.png" alt="Maskot HYRASTORE"></div>
+                <span>HYRASTORE <small>MANAGEMENT</small></span>
+              </div>
+              <div class="hyra-login-icon" aria-hidden="true"><span>✦</span></div>
+              <p class="hyra-login-eyebrow">AREA TERBATAS</p>
+              <h1>Selamat datang,<br><span>Admin.</span></h1>
+              <p class="hyra-login-description">Masuk untuk mengelola toko, produk, pesanan, dan informasi HYRASTORE.</p>
+              <form id="hyra-admin-login-form" autocomplete="on">
+                <label for="hyra-admin-password">Kata sandi admin</label>
+                <div class="hyra-login-input-wrap">
+                  <span aria-hidden="true">♙</span>
+                  <input id="hyra-admin-password" type="password" placeholder="Masukkan kata sandi" autocomplete="current-password" required>
+                  <button type="button" id="hyra-toggle-password" aria-label="Tampilkan kata sandi">Lihat</button>
+                </div>
+                <p id="hyra-login-error" class="hyra-login-error" role="alert"></p>
+                <button class="hyra-login-submit" type="submit"><span>Masuk Dashboard</span><span aria-hidden="true">→</span></button>
+              </form>
+              <button type="button" class="hyra-login-back" id="hyra-login-back">← Kembali ke toko</button>
+              <div class="hyra-login-footer"><span class="hyra-login-status-dot"></span> Secure store management <span>•</span> HYRASTORE</div>
+            </div>
+          </section>`;
+        const form = document.getElementById('hyra-admin-login-form');
+        const input = document.getElementById('hyra-admin-password');
+        const error = document.getElementById('hyra-login-error');
+        const submit = form.querySelector('button[type="submit"]');
+        document.getElementById('hyra-toggle-password').addEventListener('click', e => {
+            const visible = input.type === 'password';
+            input.type = visible ? 'text' : 'password';
+            e.currentTarget.textContent = visible ? 'Sembunyikan' : 'Lihat';
+            e.currentTarget.setAttribute('aria-label', visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+        });
+        document.getElementById('hyra-login-back').addEventListener('click', () => {
+            adminPage.style.display = 'none';
+            document.body.classList.remove('hyra-admin-login-active');
+            mainContent.style.display = 'block';
+            adminPage.innerHTML = '';
+        });
+        form.addEventListener('submit', async e => {
+            e.preventDefault();
+            if (input.value !== CONFIG.ADMIN_PASSWORD) {
+                error.textContent = 'Kata sandi belum sesuai. Silakan coba kembali.';
+                input.setAttribute('aria-invalid', 'true');
+                input.focus();
+                return;
+            }
+
+            error.textContent = '';
+            input.setAttribute('aria-invalid', 'false');
+            submit.disabled = true;
+            submit.innerHTML = '<span>Membuka dashboard...</span><span>→</span>';
+
+            // Render the existing admin dashboard immediately. Do not wait for
+            // the remote history request before showing the dashboard UI.
+            allHistory = Array.isArray(allHistory) ? allHistory : [];
+            renderAdminPage();
+            submit.disabled = false;
+
+            // Reuse the history request started after storefront products loaded.
+            // If that request failed earlier, this call safely retries once.
+            try {
+                await preloadAdminHistory();
+            } catch (err) {
+                console.warn('Riwayat admin belum berhasil diperbarui di background. Gunakan tombol Refresh untuk mencoba lagi.', err);
+            }
+        });
+        setTimeout(() => input.focus(), 80);
     }
     function renderAdminPage() {
         const a = adminPage;
@@ -960,8 +955,11 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('refresh-admin-btn').addEventListener('click', async e => {
           const b=e.currentTarget; b.disabled=true; b.textContent='Memuat...';
           try {
-            await loadSalesHistory(true);
-            renderAdminDashboard(); renderAdminOrders();
+            const response=await fetch(`${CONFIG.SCRIPT_URL}?action=getHistory`);
+            if(!response.ok) throw new Error('Gagal mengambil riwayat');
+            const data=await response.json();
+            if(!Array.isArray(data)) throw new Error('Format riwayat tidak sesuai');
+            allHistory=data; adminHistoryLoaded=true; renderAdminDashboard(); renderAdminOrders();
           } catch(err) { alert(err.message || 'Gagal memperbarui dashboard'); }
           finally { b.disabled=false; b.textContent='↻ Refresh'; }
         });
@@ -1077,36 +1075,36 @@ document.addEventListener('DOMContentLoaded', () => {
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:#eee;color:#111;font-family:Arial,Helvetica,sans-serif}
 body{width:80mm;max-width:100%;margin:0 auto;background:#fff}
-.receipt{position:relative;background:#fff;padding:13mm 4mm 8mm;min-height:180mm;overflow:hidden}
+.receipt{position:relative;background:#fff;padding:7mm 4mm 5mm;min-height:0;overflow:hidden}
 .edge{position:absolute;left:0;right:0;height:5px;background:linear-gradient(135deg,#111 25%,transparent 25%) 0 0/12px 10px,linear-gradient(225deg,#111 25%,transparent 25%) 0 0/12px 10px}
 .edge.top{top:0}.edge.bottom{bottom:0;transform:rotate(180deg)}
-.brand{text-align:center;padding:3mm 0 5mm}
+.brand{text-align:center;padding:1.5mm 0 2.5mm}
 .brandline{font-size:23px;line-height:1.05;font-weight:900;letter-spacing:-1px}
 .brandline span{display:block;font-size:16px;letter-spacing:1px}
-.brand-sub{font-size:10px;font-weight:700;letter-spacing:2px;margin-top:5px}
-.phone{font-size:11px;letter-spacing:3px;font-weight:700;margin-top:5px}
-.store-title{display:flex;align-items:center;gap:8px;margin:4mm 0 2mm;font-size:24px;font-weight:900;letter-spacing:3px}
+.brand-sub{font-size:10px;font-weight:700;letter-spacing:2px;margin-top:2px}
+.phone{font-size:11px;letter-spacing:3px;font-weight:700;margin-top:2px}
+.store-title{display:flex;align-items:center;gap:8px;margin:2mm 0 1mm;font-size:24px;font-weight:900;letter-spacing:3px}
 .store-title:before,.store-title:after{content:"";height:2px;background:#111;flex:1}
-.thanks-top{text-align:center;font-size:13px;margin:0 0 4mm}
-.ribbon{background:#111;color:#fff;border-radius:7px;text-align:center;font-size:18px;font-weight:900;letter-spacing:1px;padding:8px 4px;margin:0 0 4mm}
-.dash{border-top:2px dashed #111;margin:3mm 0}
-.meta{font-size:12px;line-height:1.8}
+.thanks-top{text-align:center;font-size:13px;margin:0 0 2mm}
+.ribbon{background:#111;color:#fff;border-radius:7px;text-align:center;font-size:18px;font-weight:900;letter-spacing:1px;padding:6px 4px;margin:0 0 2mm}
+.dash{border-top:2px dashed #111;margin:1.8mm 0}
+.meta{font-size:12px;line-height:1.5}
 .meta-row{display:flex;justify-content:space-between;gap:8px}
 .meta-row strong{text-align:right}
-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px;margin-top:3mm}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px;margin-top:1.5mm}
 thead{background:#111;color:#fff}
-th{padding:7px 2px;font-size:10px}
-td{padding:8px 2px;vertical-align:top;border-bottom:1px dashed #777;overflow-wrap:anywhere}
+th{padding:5px 2px;font-size:10px}
+td{padding:5px 2px;vertical-align:top;border-bottom:1px dashed #777;overflow-wrap:anywhere}
 .num{width:7%;text-align:center}.product{width:34%}.qty{width:8%;text-align:center}.price{width:23%;text-align:right}.subtotal{width:28%;text-align:right}
 .product small{display:block;font-size:9px;margin-top:3px}
-.total{text-align:right;font-size:20px;font-weight:900;padding:4mm 0 2mm}
-.payment{font-size:12px;line-height:1.8}
-.qris{margin:5mm auto 2mm;border:2px solid #111;border-radius:8px;padding:7px 10px;display:flex;align-items:center;justify-content:center;gap:8px;max-width:62mm;font-weight:900}
+.total{text-align:right;font-size:20px;font-weight:900;padding:2mm 0 1mm}
+.payment{font-size:12px;line-height:1.5}
+.qris{margin:2.5mm auto 1mm;border:2px solid #111;border-radius:8px;padding:5px 8px;display:flex;align-items:center;justify-content:center;gap:8px;max-width:62mm;font-weight:900}
 .qris-mark{font-size:21px;letter-spacing:-2px}.qris-text{font-size:11px;line-height:1.2;border-left:2px solid #111;padding-left:8px}
 .note{font-size:11px;margin-top:3mm;overflow-wrap:anywhere}
-.footer{text-align:center;margin-top:7mm;font-size:13px;font-weight:700;font-style:italic;line-height:1.7}
+.footer{text-align:center;margin-top:3mm;font-size:13px;font-weight:700;font-style:italic;line-height:1.45}
 .footer .thanks{font-size:19px}
-.food-art{display:flex;justify-content:space-around;align-items:center;font-size:30px;margin-top:5mm}
+.food-art{display:flex;justify-content:space-around;align-items:center;font-size:26px;margin-top:2.5mm}
 .print-actions{display:flex;gap:8px;padding:10px;background:#eee;position:sticky;top:0;z-index:20}
 .print-actions button{flex:1;border:0;border-radius:6px;padding:11px;background:#111;color:white;font-weight:700}
 .receipt{isolation:isolate}
@@ -1121,7 +1119,7 @@ td{padding:8px 2px;vertical-align:top;border-bottom:1px dashed #777;overflow-wra
     -webkit-print-color-adjust:exact!important;
     print-color-adjust:exact!important;
   }
-  .receipt{padding-top:8mm;min-height:0;background:#fff!important;color:#111!important}
+  .receipt{padding:5mm 4mm 4mm;min-height:0;background:#fff!important;color:#111!important}
   .ribbon,thead,.qris{background:#111!important;color:#fff!important}
   .print-actions{display:none!important}
   .edge{position:fixed}
@@ -1186,7 +1184,7 @@ ${isQris ? `<div class="qris"><span class="qris-mark">QRIS</span><span class="qr
     };
 
     function renderAdminOrders() { const nC = document.getElementById('tab-transaksi'), fC = document.getElementById('tab-pesanan'); nC.innerHTML = ''; fC.innerHTML = '<h3>Selesai</h3><div id="completed-orders"></div><h3>Batal</h3><div id="canceled-orders"></div>'; const o = allHistory.reduce((a, i) => { a[i.ID_Pesanan] = a[i.ID_Pesanan] || []; a[i.ID_Pesanan].push(i); return a; }, {}); if (Object.keys(o).length === 0) { nC.innerHTML = '<p>Belum ada pesanan.</p>'; fC.querySelector('#completed-orders').innerHTML = '<p>Belum ada riwayat pesanan.</p>'; fC.querySelector('#canceled-orders').innerHTML = '<p>Belum ada riwayat pesanan.</p>'; return; } const sO = Object.keys(o).sort((a, b) => b - a); let n = 0, c = 0, x = 0; for (const oId of sO) { const i = o[oId], fI = i[0], s = fI.Status; let t = 0; let iH = ''; i.forEach(it => { t += it.TotalHarga; iH += `<div style="font-size:0.9em;">- ${it.NamaProduk} ${it.Variasi ? `(${it.Variasi})` : ''} x ${it.Qty}</div>`; }); const oC = document.createElement('div'); oC.className = 'order-card'; oC.style = "background:var(--card-bg);border:1px solid var(--border-color);border-radius:10px;padding:15px;margin-bottom:15px;"; oC.innerHTML = `<div style="font-weight:bold;margin-bottom:10px;display:flex;justify-content:space-between;"><span>ID: ${oId}</span><span style="font-size:0.8em">${new Date(fI.Timestamp).toLocaleString('id-ID')}</span></div><div>${iH}</div><div style="margin-top:10px;border-top:1px dashed var(--border-color);padding-top:10px;"><div><strong>Catatan:</strong> ${fI.Catatan || '-'}</div><div><strong>Total Pesanan: Rp ${t.toLocaleString('id-ID')}</strong></div><div style="margin-top:10px;"><button class="btn-secondary" onclick="printOrderReceipt('${oId}')">Cetak Struk</button> ${s === 'Baru' ? `<button class="btn-save" onclick="handleOrderStatusUpdate(event,'${oId}','Selesai')">Selesai</button><button class="btn-danger" onclick="handleOrderStatusUpdate(event,'${oId}','Batal')">Batal</button>` : `Status: <strong>${s}</strong>`}</div></div>`; if (s === 'Baru') { nC.appendChild(oC); n++; } else if (s === 'Selesai') { document.getElementById('completed-orders').appendChild(oC); c++; } else if (s === 'Batal') { document.getElementById('canceled-orders').appendChild(oC); x++; } } if (n === 0) nC.innerHTML = '<p>Tidak ada pesanan baru.</p>'; if (c === 0) document.getElementById('completed-orders').innerHTML = '<p>Tidak ada.</p>'; if (x === 0) document.getElementById('canceled-orders').innerHTML = '<p>Tidak ada.</p>'; }
-    window.handleOrderStatusUpdate = async (e, o, n) => { if (!confirm(`Yakin ubah status?`)) return; const button=e.currentTarget || e.target; button.disabled = true; try { const r = await fetch(CONFIG.SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'updateOrderStatus', orderId: o, newStatus: n }) }); const rs = await r.json(); if (rs.status !== 'success') throw new Error(rs.message); allHistory.forEach(i => { if (i.ID_Pesanan == o) i.Status = n }); bestSellerRows = calculateBestSellerRows(allHistory); writeBestSellerCache(bestSellerRows); renderBestSellers(bestSellerRows); renderAdminDashboard(); renderAdminOrders(); } catch (err) { alert('Gagal update status'); } finally { button.disabled = false; } };
+    window.handleOrderStatusUpdate = async (e, o, n) => { if (!confirm(`Yakin ubah status?`)) return; e.target.disabled = true; try { const r = await fetch(CONFIG.SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'updateOrderStatus', orderId: o, newStatus: n }) }); const rs = await r.json(); if (rs.status !== 'success') throw new Error(rs.message); allHistory.forEach(i => { if (i.ID_Pesanan == o) i.Status = n }); renderAdminOrders(); } catch (err) { alert('Gagal update status'); } };
     
     const themeToggleBtn = document.getElementById('theme-toggle');
     themeToggleBtn.addEventListener('click', () => {
@@ -1200,11 +1198,7 @@ ${isQris ? `<div class="qris"><span class="qris-mark">QRIS</span><span class="qr
     const productSearchInput = document.getElementById('product-search');
     const clearProductSearchButton = document.getElementById('clear-product-search');
     if (productSearchInput) {
-        productSearchInput.addEventListener('input', () => {
-            const value = productSearchInput.value;
-            window.clearTimeout(searchRenderTimer);
-            searchRenderTimer = window.setTimeout(() => renderProducts(activeCategory, value), 65);
-        });
+        productSearchInput.addEventListener('input', () => renderProducts(activeCategory, productSearchInput.value));
     }
     if (clearProductSearchButton) {
         clearProductSearchButton.addEventListener('click', () => {

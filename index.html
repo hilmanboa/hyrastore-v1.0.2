@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+    <link rel="preconnect" href="https://script.google.com" crossorigin>
+    <link rel="dns-prefetch" href="//script.google.com">
+    <link rel="preconnect" href="https://i.postimg.cc" crossorigin>
+    <link rel="dns-prefetch" href="//i.postimg.cc">
+    <link rel="preload" as="image" href="https://i.postimg.cc/bybzDM86/Picsart-25-09-02-23-02-03-308.png" fetchpriority="high">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HYRASTORE | Kuliner Favorit</title>
@@ -8,8 +13,6 @@
     <link rel="icon" type="image/png" sizes="192x192" href="assets/pwa/icon-192.png">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="dns-prefetch" href="https://script.google.com">
-    <link rel="preconnect" href="https://script.google.com" crossorigin>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     
@@ -72,14 +75,6 @@
                     <div class="category-icons" id="category-icons-container"></div>
                 </section>
             </div>
-
-            <section class="products-section best-sellers-section" id="best-sellers-section" hidden aria-label="Empat produk terlaris">
-                <div class="products-heading">
-                    <div><span class="section-eyebrow">PALING DISUKAI</span><h2>Best Seller</h2></div>
-                    <span class="product-count-label best-seller-count">TOP 4</span>
-                </div>
-                <div id="best-sellers-list"></div>
-            </section>
             
             <section class="products-section">
                 <div class="products-heading">
@@ -173,6 +168,7 @@
             <p>Silakan scan/screnshot QR Code di bawah ini untuk membayar.</p>
             <img id="qris-image" src="" alt="QRIS Code">
             <h4>Total: <span id="qris-total">Rp 0</span></h4>
+            <p id="qris-save-status" class="qris-save-status" role="status" aria-live="polite">Menyiapkan pencatatan pesanan...</p>
             <p style="font-size: 0.9em; opacity: 0.8;">Setelah membayar, silakan klik <b>Kirim Bukti Transfer</b> untuk konfirmasi via WhatsApp. Terima kasih!</p>
             <div class="modal-buttons">
                 <button class="btn-primary" id="send-proof-btn">Kirim Bukti Transfer</button>
@@ -194,14 +190,11 @@
         const hideSplash = () => {
           if (hidden) return;
           hidden = true;
-          requestAnimationFrame(() => {
-            splash.classList.add('is-hidden');
-            window.setTimeout(() => splash.remove(), 460);
-          });
+          splash.classList.add('is-hidden');
+          window.setTimeout(() => splash.remove(), 500);
         };
-        document.addEventListener('hyra:ui-ready', hideSplash, {once:true});
-        window.addEventListener('load', hideSplash, {once:true});
-        window.setTimeout(hideSplash, 1300);
+        window.addEventListener('load', () => window.setTimeout(hideSplash, 650), {once:true});
+        window.setTimeout(hideSplash, 2600);
       })();
     </script>
     <script>
